@@ -1,0 +1,35 @@
+<resources>
+    <style name="Widget.OfficeRoomBooking.FilterButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="backgroundTint">#EEF3FC</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+    <style name="Widget.OfficeRoomBooking.PrimaryButton" parent="Widget.Material3.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="backgroundTint">@color/primary_blue</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+    <style name="Widget.OfficeRoomBooking.BookingField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:textColorHint">@color/text_secondary</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxStrokeColor">@color/primary_blue</item>
+        <item name="helperTextTextColor">@color/text_secondary</item>
+        <item name="hintTextColor">@color/primary_blue</item>
+    </style>
+    <style name="Widget.OfficeRoomBooking.BookingDropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="android:textColorHint">@color/text_secondary</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxStrokeColor">@color/primary_blue</item>
+        <item name="hintTextColor">@color/primary_blue</item>
+    </style>
+    <style name="Widget.OfficeRoomBooking.NavigationIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">#E7EFFD</item>
+    </style>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="employee_sign_in_brand">Office Room Booking</string>
+    <string name="employee_sign_in_title">Employee sign-in</string>
+    <string name="employee_sign_in_description">Use one-tap demo sign-in to find rooms and send booking requests.</string>
+    <string name="employee_sign_in_continue">Continue as Demo Employee</string>
+</resources>

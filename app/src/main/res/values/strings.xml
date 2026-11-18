@@ -1,0 +1,118 @@
+<resources>
+    <string name="app_name">OfficeRoomBooking</string>
+    <string name="room_search_heading">Book a room</string>
+    <string name="room_search_intro">Meeting and seminar spaces for your team</string>
+    <string name="room_search_filters">When do you need the room?</string>
+    <string name="select_room_date">Select a date</string>
+    <string name="start_time_value">Start · %1$s</string>
+    <string name="end_time_value">End · %1$s</string>
+    <string name="attendees_title">Number of attendees</string>
+    <string name="apply_filter">Apply</string>
+    <string name="search_rooms">Search rooms</string>
+    <string name="available_rooms_heading">Available rooms</string>
+    <string name="edit_room_search">Edit</string>
+    <string name="edit_results_search_description">Edit room search</string>
+    <string name="room_search_summary">%1$s · %2$s</string>
+    <string name="room_preview_swipe">%1$s · Swipe to browse</string>
+    <string name="no_matching_rooms">Try fewer attendees.</string>
+    <string name="no_rooms_for_capacity">No rooms fit this group</string>
+    <string name="no_rooms_for_period">No rooms available for this time</string>
+    <string name="no_rooms_for_period_info">The rooms that fit your group are occupied during the selected period.</string>
+    <string name="change_booking_period">Change date or time</string>
+    <string name="change_search_attendees">Change attendees</string>
+    <string name="availability_load_title">Couldn’t check room availability</string>
+    <string name="availability_load_message">Try checking the same date and time again.</string>
+    <string name="availability_retry">Try again</string>
+    <string name="room_conflict_title">Room unavailable</string>
+    <string name="room_conflict_message">Another booking overlaps this time. Choose a different room or time.\n\n%1$s</string>
+    <string name="pending_conflict_title">You already requested this room</string>
+    <string name="pending_conflict_message">A pending request already overlaps this time. You can review it in My Bookings.\n\n%1$s</string>
+    <string name="find_another_room">Find another room</string>
+    <string name="back_to_booking_request">Back to request</string>
+    <string name="view_room_details">View details</string>
+    <string name="room_card_description">%1$s, %2$s. %3$s. View details</string>
+    <string name="room_details_title">Room details</string>
+    <string name="back_to_rooms">Back to rooms</string>
+    <string name="room_capacity">Capacity · %1$s</string>
+    <string name="room_facilities">Facilities</string>
+    <string name="room_booking_time">Booking time</string>
+    <string name="room_time_range">%1$s–%2$s</string>
+    <string name="edit_booking_time">Edit</string>
+    <string name="edit_room_search_description">Edit the date and time in room search</string>
+    <string name="room_fits_group">Fits your group of %1$d</string>
+    <string name="continue_to_booking">Continue to booking</string>
+    <string name="booking_request_title">Booking request</string>
+    <string name="back_to_room_details">Back to room details</string>
+    <string name="meeting_title_label">Meeting title</string>
+    <string name="booking_attendees_label">Attendees</string>
+    <string name="booking_capacity_limit">This room fits up to %1$d people.</string>
+    <string name="booking_capacity_warning">This room seats %1$d. Consider a smaller room to keep larger spaces free.</string>
+    <string name="submit_booking_request">Submit request</string>
+    <string name="request_submitted">Request submitted</string>
+    <string name="pending_approval">Pending approval</string>
+    <string name="pending_approval_info">Your request has been saved. The room is reserved after a manager approves it.</string>
+    <string name="booking_title_required">Enter a meeting title.</string>
+    <string name="booking_attendees_invalid">Enter a number from 1 to %1$d.</string>
+    <string name="booking_save_error_title">Request could not be saved</string>
+    <string name="booking_save_error">Your details are still here. Try submitting again.</string>
+    <string name="my_bookings_title">My Bookings</string>
+    <string name="view_my_bookings">View My Bookings</string>
+    <string name="bookings_active">Active</string>
+    <string name="bookings_history">History</string>
+    <string name="bookings_empty_active">No active requests</string>
+    <string name="bookings_empty_active_info">Your submitted room requests will appear here.</string>
+    <string name="bookings_empty_history">No booking history yet</string>
+    <string name="bookings_empty_history_info">Withdrawn requests will appear here.</string>
+    <string name="booking_card_metadata">%1$s · %2$s</string>
+    <string name="request_withdrawn">Withdrawn</string>
+    <string name="withdraw_request">Withdraw request</string>
+    <string name="withdraw_request_description">Withdraw request for %1$s</string>
+    <string name="withdraw_request_confirm">Withdraw this request?</string>
+    <string name="withdraw_request_message">This will remove “%1$s” from your active requests.</string>
+    <string name="keep_request">Keep request</string>
+    <string name="withdraw_request_success">Request withdrawn</string>
+    <string name="view_booking_history">View history</string>
+    <string name="bookings_load_error">Couldn’t load your bookings</string>
+    <string name="bookings_load_error_info">Return to rooms and try opening My Bookings again.</string>
+    <string name="withdraw_request_error">Couldn’t withdraw the request. Try again.</string>
+    <string name="booking_missing">This request is no longer available.</string>
+    <string name="demo_booking_title">Weekly project review</string>
+    <string name="demo_booking_label">Demo booking</string>
+    <string name="booking_confirmed">Confirmed</string>
+    <string name="cancellation_pending">Cancellation pending</string>
+    <string name="request_cancellation">Request cancellation</string>
+    <string name="request_cancellation_description">Request cancellation for %1$s</string>
+    <string name="cancel_booking_title">Cancel booking</string>
+    <string name="back_to_bookings">Back to bookings</string>
+    <string name="cancellation_reason_label">Reason (optional)</string>
+    <string name="cancellation_reason_summary">Reason · %1$s</string>
+    <string name="cancellation_approval_title">Manager approval required</string>
+    <string name="cancellation_approval_info">The booking stays confirmed until a manager approves your cancellation request.</string>
+    <string name="cancellation_request_sent">Cancellation request saved</string>
+    <string name="cancellation_save_error">Couldn’t save the cancellation request. Try again.</string>
+    <string name="cancellation_unavailable">This booking can no longer be cancelled here.</string>
+    <string name="cancellation_no_reason">No reason given</string>
+    <string-array name="cancellation_reasons">
+        <item>@string/cancellation_no_reason</item>
+        <item>Meeting rescheduled</item>
+        <item>Meeting no longer needed</item>
+        <item>Attendees unavailable</item>
+        <item>Other</item>
+    </string-array>
+    <string name="nav_rooms">Rooms</string>
+    <string name="employee_profile">Profile</string>
+    <string name="demo_employee_name">Demo Employee</string>
+    <string name="employee_account">Employee account</string>
+    <string name="demo_employee_email" translatable="false">employee@example.com</string>
+    <string name="employee_sign_out">Sign out</string>
+    <string name="invalid_time_title">Check your booking time</string>
+    <string name="invalid_time_message">End time must be after start time.</string>
+    <plurals name="attendee_count">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="room_results">
+        <item quantity="one">%d room</item>
+        <item quantity="other">%d rooms</item>
+    </plurals>
+</resources>
