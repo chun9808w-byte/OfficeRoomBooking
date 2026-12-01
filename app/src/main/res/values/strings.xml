@@ -68,7 +68,7 @@
     <string name="withdraw_request">Withdraw request</string>
     <string name="withdraw_request_description">Withdraw request for %1$s</string>
     <string name="withdraw_request_confirm">Withdraw this request?</string>
-    <string name="withdraw_request_message">This will remove “%1$s” from your active requests.</string>
+    <string name="withdraw_request_message">Withdrawing “%1$s” moves it from Active to History.</string>
     <string name="keep_request">Keep request</string>
     <string name="withdraw_request_success">Request withdrawn</string>
     <string name="view_booking_history">View history</string>
@@ -87,8 +87,8 @@
     <string name="cancellation_reason_label">Reason (optional)</string>
     <string name="cancellation_reason_summary">Reason · %1$s</string>
     <string name="cancellation_approval_title">Manager approval required</string>
-    <string name="cancellation_approval_info">The booking stays confirmed until a manager approves your cancellation request.</string>
-    <string name="cancellation_request_sent">Cancellation request saved</string>
+    <string name="cancellation_approval_info">The room stays booked until a manager approves your cancellation request.</string>
+    <string name="cancellation_request_sent">Cancellation requested. The room is still booked.</string>
     <string name="cancellation_save_error">Couldn’t save the cancellation request. Try again.</string>
     <string name="cancellation_unavailable">This booking can no longer be cancelled here.</string>
     <string name="cancellation_no_reason">No reason given</string>
