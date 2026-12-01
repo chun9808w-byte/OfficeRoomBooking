@@ -10,8 +10,8 @@
     <string name="apply_filter">Apply</string>
     <string name="search_rooms">Search rooms</string>
     <string name="available_rooms_heading">Available rooms</string>
-    <string name="edit_room_search">Edit</string>
-    <string name="edit_results_search_description">Edit room search</string>
+    <string name="edit_room_search">Edit search</string>
+    <string name="edit_results_search_description">Edit search date, time or group size</string>
     <string name="room_search_summary">%1$s · %2$s</string>
     <string name="room_preview_swipe">%1$s · Swipe to browse</string>
     <string name="no_matching_rooms">Try fewer attendees.</string>
@@ -37,8 +37,8 @@
     <string name="room_facilities">Facilities</string>
     <string name="room_booking_time">Booking time</string>
     <string name="room_time_range">%1$s–%2$s</string>
-    <string name="edit_booking_time">Edit</string>
-    <string name="edit_room_search_description">Edit the date and time in room search</string>
+    <string name="edit_booking_time">Edit date and time</string>
+    <string name="edit_room_search_description">Edit date and time in room search</string>
     <string name="room_fits_group">Fits your group of %1$d</string>
     <string name="continue_to_booking">Continue to booking</string>
     <string name="booking_request_title">Booking request</string>
