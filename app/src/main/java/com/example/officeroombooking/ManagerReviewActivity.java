@@ -28,8 +28,34 @@ public class ManagerReviewActivity extends AppCompatActivity {
     private LinearLayout requestList;
     private TextView feedback;
     private MaterialButton signOut;
-    private boolean approving;
+    private boolean savingDecision;
     private int loadVersion;
+
+    private enum Decision {
+        APPROVE_BOOKING(R.string.manager_approve_request, R.string.manager_approve_description,
+                R.string.manager_approve_confirmation, R.string.manager_approve_action,
+                R.string.manager_checking_approval),
+        REJECT_BOOKING(R.string.manager_reject_request, R.string.manager_reject_description,
+                R.string.manager_reject_confirmation, R.string.manager_reject_action,
+                R.string.manager_saving_decision),
+        APPROVE_CANCELLATION(R.string.manager_approve_cancellation, R.string.manager_cancel_description,
+                R.string.manager_cancel_confirmation, R.string.manager_approve_action,
+                R.string.manager_saving_decision);
+
+        final int label;
+        final int description;
+        final int confirmation;
+        final int confirmAction;
+        final int progress;
+
+        Decision(int label, int description, int confirmation, int confirmAction, int progress) {
+            this.label = label;
+            this.description = description;
+            this.confirmation = confirmation;
+            this.confirmAction = confirmAction;
+            this.progress = progress;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,7 +94,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         }
         if (!session.isManagerSignedIn()) {
             EmployeeNavigation.openSignIn(this);
-        } else if (!approving) {
+        } else if (!savingDecision) {
             loadRequests(null);
         }
     }
@@ -79,7 +105,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         feedback.setText(notice == null ? getString(R.string.manager_loading_requests) : notice);
         bookingExecutor.execute(() -> {
             try {
-                List<Booking> requests = store.listPendingForManager(session);
+                List<Booking> requests = store.listActionableForManager(session);
                 runOnUiThread(() -> {
                     if (version == loadVersion && canShowManagerReview()) {
                         renderRequests(requests, notice);
@@ -88,7 +114,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
             } catch (SecurityException denied) {
                 runOnUiThread(this::canShowManagerReview);
             } catch (SQLiteException error) {
-                Log.w(TAG, "Could not load pending requests", error);
+                Log.w(TAG, "Could not load requests for review", error);
                 runOnUiThread(() -> {
                     if (version == loadVersion && canShowManagerReview()) {
                         showLoadError(notice);
@@ -109,24 +135,43 @@ public class ManagerReviewActivity extends AppCompatActivity {
         }
         for (Booking request : requests) {
             View card = getLayoutInflater().inflate(R.layout.item_booking, requestList, false);
+            boolean cancellation = request.status == Booking.Status.CANCELLATION_PENDING;
             ((TextView) card.findViewById(R.id.bookingCardTitle)).setText(request.title);
             ((TextView) card.findViewById(R.id.bookingCardRoom)).setText(request.roomName);
-            ((TextView) card.findViewById(R.id.bookingCardStatus)).setText(R.string.pending_approval);
+            ((TextView) card.findViewById(R.id.bookingCardStatus)).setText(
+                    cancellation ? R.string.cancellation_pending : R.string.pending_approval);
             String time = getString(R.string.room_time_range, RoomSelection.formatTime(request.startMinutes),
                     RoomSelection.formatTime(request.endMinutes));
             ((TextView) card.findViewById(R.id.bookingCardPeriod)).setText(getString(
                     R.string.booking_card_metadata, RoomSelection.formatDate(request.dateMillis), time));
             ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources().getQuantityString(
                     R.plurals.attendee_count, request.attendees, request.attendees));
-            TextView owner = card.findViewById(R.id.bookingCardReason);
-            owner.setText(getString(R.string.manager_request_owner, request.ownerId));
-            owner.setVisibility(View.VISIBLE);
-            MaterialButton approve = card.findViewById(R.id.btnBookingAction);
-            approve.setText(R.string.manager_approve_request);
-            approve.setContentDescription(getString(R.string.manager_approve_description, request.title));
-            approve.setOnClickListener(button -> confirmApproval(request));
+            TextView details = card.findViewById(R.id.bookingCardReason);
+            String owner = getString(R.string.manager_request_owner, request.ownerId);
+            if (cancellation && !request.cancellationReason.isEmpty()) {
+                details.setText(owner + "\n" + getString(R.string.cancellation_reason_summary,
+                        request.cancellationReason));
+            } else {
+                details.setText(owner);
+            }
+            details.setVisibility(View.VISIBLE);
+
+            MaterialButton primary = card.findViewById(R.id.btnBookingAction);
+            bindDecision(primary, request,
+                    cancellation ? Decision.APPROVE_CANCELLATION : Decision.APPROVE_BOOKING);
+            if (!cancellation) {
+                MaterialButton reject = card.findViewById(R.id.btnManagerRejectRequest);
+                reject.setVisibility(View.VISIBLE);
+                bindDecision(reject, request, Decision.REJECT_BOOKING);
+            }
             requestList.addView(card);
         }
+    }
+
+    private void bindDecision(MaterialButton button, Booking request, Decision decision) {
+        button.setText(decision.label);
+        button.setContentDescription(getString(decision.description, request.title));
+        button.setOnClickListener(view -> confirmDecision(request, decision));
     }
 
     private void showLoadError(String notice) {
@@ -138,43 +183,60 @@ public class ManagerReviewActivity extends AppCompatActivity {
         requestList.addView(retry);
     }
 
-    private void confirmApproval(Booking request) {
-        if (approving || !canShowManagerReview()) {
+    private void confirmDecision(Booking request, Decision decision) {
+        if (savingDecision || !canShowManagerReview()) {
             return;
         }
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.manager_approve_request)
-                .setMessage(getString(R.string.manager_approve_confirmation, request.title))
+                .setTitle(decision.label)
+                .setMessage(getString(decision.confirmation, request.title))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.manager_approve_action,
-                        (dialog, selected) -> approve(request))
+                .setPositiveButton(decision.confirmAction,
+                        (dialog, selected) -> saveDecision(request, decision))
                 .show();
     }
 
-    private void approve(Booking request) {
-        if (approving || !canShowManagerReview()) {
+    private void saveDecision(Booking request, Decision decision) {
+        if (savingDecision || !canShowManagerReview()) {
             return;
         }
-        approving = true;
+        savingDecision = true;
         signOut.setEnabled(false);
         requestList.removeAllViews();
-        feedback.setText(R.string.manager_checking_approval);
+        feedback.setText(decision.progress);
         bookingExecutor.execute(() -> {
             try {
-                SQLiteBookingStore.ApprovalResult result = store.approvePendingRequest(session, request.id);
-                runOnUiThread(() -> finishApproval(approvalMessage(result, request.title)));
+                String notice = applyDecision(request, decision);
+                runOnUiThread(() -> finishDecision(notice));
             } catch (SecurityException denied) {
                 runOnUiThread(this::canShowManagerReview);
             } catch (SQLiteException error) {
-                Log.w(TAG, "Could not approve booking", error);
-                runOnUiThread(() -> finishApproval(getString(R.string.manager_approval_error)));
+                Log.w(TAG, "Could not save Manager decision", error);
+                runOnUiThread(() -> finishDecision(getString(R.string.manager_decision_error)));
             }
         });
     }
 
-    private void finishApproval(String notice) {
+    private String applyDecision(Booking request, Decision decision) {
+        switch (decision) {
+            case APPROVE_BOOKING:
+                return approvalMessage(store.approvePendingRequest(session, request.id), request.title);
+            case REJECT_BOOKING:
+                return store.rejectPendingRequest(session, request.id)
+                        ? getString(R.string.manager_rejection_succeeded, request.title)
+                        : getString(R.string.manager_request_unavailable);
+            case APPROVE_CANCELLATION:
+                return store.approveCancellation(session, request.id)
+                        ? getString(R.string.manager_cancellation_succeeded, request.title)
+                        : getString(R.string.manager_request_unavailable);
+            default:
+                throw new IllegalArgumentException("Unknown Manager decision: " + decision);
+        }
+    }
+
+    private void finishDecision(String notice) {
         if (canShowManagerReview()) {
-            approving = false;
+            savingDecision = false;
             signOut.setEnabled(true);
             loadRequests(notice);
         }

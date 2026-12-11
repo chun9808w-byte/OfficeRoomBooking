@@ -108,5 +108,16 @@
             app:cornerRadius="10dp"
             app:strokeColor="#AABDE7"
             tools:text="Withdraw request" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnManagerRejectRequest"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:minHeight="48dp"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            tools:text="Reject request" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

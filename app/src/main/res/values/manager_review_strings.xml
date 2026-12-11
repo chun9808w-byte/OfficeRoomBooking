@@ -8,8 +8,8 @@
     <string name="manager_demo_credentials_error">Check the demo username and access code.</string>
     <string name="manager_review_title">Manager review</string>
     <string name="manager_demo_badge">Offline demo · fictional records</string>
-    <string name="manager_loading_requests">Loading pending requests…</string>
-    <string name="manager_no_pending_requests">No pending booking requests.</string>
+    <string name="manager_loading_requests">Loading requests for review…</string>
+    <string name="manager_no_pending_requests">No bookings or cancellations to review.</string>
     <string name="manager_load_error">Couldn’t load booking requests. Try again.</string>
     <string name="manager_request_owner">Requested by %1$s</string>
     <string name="manager_approve_request">Approve request</string>
@@ -20,9 +20,19 @@
     <string name="manager_approval_succeeded">Approved “%1$s”. The room is now reserved.</string>
     <string name="manager_approval_conflict">“%1$s” is still pending. This room is already reserved for an overlapping time.</string>
     <string name="manager_request_unavailable">This request has expired or has already been handled.</string>
-    <string name="manager_approval_error">Couldn’t approve the request. Try again.</string>
+    <string name="manager_reject_request">Reject request</string>
+    <string name="manager_reject_action">Reject</string>
+    <string name="manager_reject_description">Reject request for %1$s</string>
+    <string name="manager_reject_confirmation">Reject “%1$s”? The employee will see the decision in History.</string>
+    <string name="manager_rejection_succeeded">Rejected “%1$s”. The decision was saved.</string>
+    <string name="manager_approve_cancellation">Approve cancellation</string>
+    <string name="manager_cancel_description">Approve cancellation for %1$s</string>
+    <string name="manager_cancel_confirmation">Approve the cancellation for “%1$s”? This releases the room.</string>
+    <string name="manager_cancellation_succeeded">Cancellation approved for “%1$s”. The room has been released.</string>
+    <string name="manager_saving_decision">Saving your decision…</string>
+    <string name="manager_decision_error">Couldn’t save the decision. Try again.</string>
     <plurals name="manager_pending_count">
-        <item quantity="one">%d pending request</item>
-        <item quantity="other">%d pending requests</item>
+        <item quantity="one">%d request to review</item>
+        <item quantity="other">%d requests to review</item>
     </plurals>
 </resources>

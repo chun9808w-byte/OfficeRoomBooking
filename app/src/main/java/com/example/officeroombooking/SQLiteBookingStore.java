@@ -182,14 +182,17 @@ final class SQLiteBookingStore {
         APPROVED, ROOM_UNAVAILABLE, NOT_ACTIONABLE
     }
 
-    List<Booking> listPendingForManager(EmployeeSession session) {
+    List<Booking> listActionableForManager(EmployeeSession session) {
         requireManager(session);
+        String now = Long.toString(System.currentTimeMillis());
         List<Booking> requests = new ArrayList<>();
         try (Cursor rows = databaseHelper.getReadableDatabase().rawQuery(
-                "SELECT " + BOOKING_COLUMNS
-                        + " FROM bookings WHERE status = 'pending' AND start_at > ?"
-                        + " ORDER BY submitted_at ASC, id ASC",
-                new String[] {Long.toString(System.currentTimeMillis())})) {
+                "SELECT " + BOOKING_COLUMNS + " FROM bookings"
+                        + " WHERE (status = 'pending' AND start_at > ?)"
+                        + " OR (status = 'cancellation_pending' AND end_at > ?)"
+                        + " ORDER BY CASE WHEN status = 'cancellation_pending'"
+                        + " THEN cancellation_requested_at ELSE submitted_at END ASC, id ASC",
+                new String[] {now, now})) {
             while (rows.moveToNext()) {
                 requests.add(readBooking(rows));
             }
@@ -236,6 +239,34 @@ final class SQLiteBookingStore {
             }
             db.setTransactionSuccessful();
             return ApprovalResult.APPROVED;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    boolean rejectPendingRequest(EmployeeSession session, String bookingId) {
+        return resolveManagerRequest(session, bookingId, Booking.Status.REJECTED,
+                "id = ? AND status = 'pending' AND start_at > ?");
+    }
+
+    boolean approveCancellation(EmployeeSession session, String bookingId) {
+        return resolveManagerRequest(session, bookingId, Booking.Status.CANCELLED,
+                "id = ? AND status = 'cancellation_pending' AND end_at > ?");
+    }
+
+    private boolean resolveManagerRequest(EmployeeSession session, String bookingId,
+            Booking.Status status, String eligibleRequest) {
+        requireManager(session);
+        SQLiteDatabase db = databaseHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            requireManager(session);
+            ContentValues values = new ContentValues();
+            values.put("status", status.storageCode);
+            int updated = db.update("bookings", values, eligibleRequest,
+                    new String[] {bookingId, Long.toString(System.currentTimeMillis())});
+            db.setTransactionSuccessful();
+            return updated == 1;
         } finally {
             db.endTransaction();
         }
