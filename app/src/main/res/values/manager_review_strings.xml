@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manager_demo_sign_in">Manager demo sign-in</string>
+    <string name="manager_demo_sign_in_info">Use the fictional Manager account on this debug build.</string>
+    <string name="manager_demo_username">Demo username</string>
+    <string name="manager_demo_code">Demo access code</string>
+    <string name="manager_sign_in_action">Sign in</string>
+    <string name="manager_demo_credentials_error">Check the demo username and access code.</string>
+    <string name="manager_review_title">Manager review</string>
+    <string name="manager_demo_badge">Offline demo · fictional records</string>
+    <string name="manager_loading_requests">Loading pending requests…</string>
+    <string name="manager_no_pending_requests">No pending booking requests.</string>
+    <string name="manager_load_error">Couldn’t load booking requests. Try again.</string>
+    <string name="manager_request_owner">Requested by %1$s</string>
+    <string name="manager_approve_request">Approve request</string>
+    <string name="manager_approve_action">Approve</string>
+    <string name="manager_approve_description">Approve request for %1$s</string>
+    <string name="manager_approve_confirmation">Check room availability and approve “%1$s”?</string>
+    <string name="manager_checking_approval">Checking room availability…</string>
+    <string name="manager_approval_succeeded">Approved “%1$s”. The room is now reserved.</string>
+    <string name="manager_approval_conflict">“%1$s” is still pending. This room is already reserved for an overlapping time.</string>
+    <string name="manager_request_unavailable">This request has expired or has already been handled.</string>
+    <string name="manager_approval_error">Couldn’t approve the request. Try again.</string>
+    <plurals name="manager_pending_count">
+        <item quantity="one">%d pending request</item>
+        <item quantity="other">%d pending requests</item>
+    </plurals>
+</resources>

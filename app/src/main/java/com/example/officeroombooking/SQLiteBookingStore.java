@@ -178,6 +178,75 @@ final class SQLiteBookingStore {
                 new String[] {bookingId, ownerId, Long.toString(now)}) == 1;
     }
 
+    enum ApprovalResult {
+        APPROVED, ROOM_UNAVAILABLE, NOT_ACTIONABLE
+    }
+
+    List<Booking> listPendingForManager(EmployeeSession session) {
+        requireManager(session);
+        List<Booking> requests = new ArrayList<>();
+        try (Cursor rows = databaseHelper.getReadableDatabase().rawQuery(
+                "SELECT " + BOOKING_COLUMNS
+                        + " FROM bookings WHERE status = 'pending' AND start_at > ?"
+                        + " ORDER BY submitted_at ASC, id ASC",
+                new String[] {Long.toString(System.currentTimeMillis())})) {
+            while (rows.moveToNext()) {
+                requests.add(readBooking(rows));
+            }
+        }
+        return requests;
+    }
+
+    ApprovalResult approvePendingRequest(EmployeeSession session, String bookingId) {
+        requireManager(session);
+        SQLiteDatabase db = databaseHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            requireManager(session);
+            String[] pendingArgs = {bookingId, Long.toString(System.currentTimeMillis())};
+            String pending = "id = ? AND status = 'pending' AND start_at > ?";
+            String roomName;
+            long startAt;
+            long endAt;
+            try (Cursor request = db.query("bookings", new String[] {"room_name", "start_at", "end_at"},
+                    pending, pendingArgs, null, null, null)) {
+                if (!request.moveToFirst()) {
+                    return ApprovalResult.NOT_ACTIONABLE;
+                }
+                roomName = request.getString(0);
+                startAt = request.getLong(1);
+                endAt = request.getLong(2);
+            }
+
+            // The check and update share the same write transaction.
+            try (Cursor conflicts = db.rawQuery(
+                    "SELECT 1 FROM bookings WHERE room_name = ? AND " + RESERVING_STATUS
+                            + " AND " + OVERLAP_CONDITION + " LIMIT 1",
+                    new String[] {roomName, Long.toString(endAt), Long.toString(startAt)})) {
+                if (conflicts.moveToFirst()) {
+                    return ApprovalResult.ROOM_UNAVAILABLE;
+                }
+            }
+
+            ContentValues values = new ContentValues();
+            values.put("status", Booking.Status.CONFIRMED.storageCode);
+            pendingArgs[1] = Long.toString(System.currentTimeMillis());
+            if (db.update("bookings", values, pending, pendingArgs) != 1) {
+                return ApprovalResult.NOT_ACTIONABLE;
+            }
+            db.setTransactionSuccessful();
+            return ApprovalResult.APPROVED;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static void requireManager(EmployeeSession session) {
+        if (!session.isManagerSignedIn()) {
+            throw new SecurityException("Manager demo access required.");
+        }
+    }
+
     private static void requireOwnerId(String ownerId) {
         if (ownerId == null || ownerId.trim().isEmpty()) {
             throw new IllegalArgumentException("A booking lookup needs an owner ID.");

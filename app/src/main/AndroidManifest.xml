@@ -13,6 +13,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.OfficeRoomBooking">
         <activity
+            android:name=".ManagerReviewActivity"
+            android:exported="false" />
+        <activity
             android:name=".RoomSearchResultsActivity"
             android:exported="false" />
         <activity
