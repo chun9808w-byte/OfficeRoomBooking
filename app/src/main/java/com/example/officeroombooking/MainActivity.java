@@ -3,6 +3,7 @@ package com.example.officeroombooking;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
+import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -16,6 +17,7 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -24,18 +26,21 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "AvailableRooms";
     private static final int MAX_ATTENDEES = 50;
 
-    private final Calendar selectedDate = Calendar.getInstance();
+    private final Calendar selectedDate = Calendar.getInstance(RoomSelection.officeTimeZone());
     private int startMinutes = 9 * 60;
     private int endMinutes = 10 * 60;
     private int attendees = 4;
     private int previewCardWidth;
 
-    private BookingStore bookingStore;
+    private SQLiteBookingStore bookingStore;
+    private Executor bookingExecutor;
+    private int previewVersion;
     private HorizontalScrollView previewScroller;
     private LinearLayout previewList;
     private TextView previewSummary;
@@ -66,12 +71,9 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         EmployeeNavigation.bind(this, R.id.employeeRoomsPage, R.id.navRooms);
-        bookingStore = new BookingStore(this);
-        try {
-            DemoBooking.seed(this, bookingStore);
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not initialize the sample booking", error);
-        }
+        BookingApplication app = (BookingApplication) getApplication();
+        bookingStore = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
+        bookingExecutor = app.getBookingExecutor();
 
         if (savedInstanceState != null) {
             selectedDate.setTimeInMillis(savedInstanceState.getLong("date"));
@@ -97,7 +99,7 @@ public class MainActivity extends AppCompatActivity {
         previewSummary = findViewById(R.id.txtRoomPreviewSummary);
         previewCardWidth = dp(276);
         previewScroller.addOnLayoutChangeListener((view, left, top, right, bottom,
-                                                  oldLeft, oldTop, oldRight, oldBottom) -> {
+                                                   oldLeft, oldTop, oldRight, oldBottom) -> {
             int width = right - left;
             if (width > 0 && width != oldRight - oldLeft) {
                 resizePreviewCards(width);
@@ -141,12 +143,12 @@ public class MainActivity extends AppCompatActivity {
             updateRoomPreviews();
         }, selectedDate.get(Calendar.YEAR), selectedDate.get(Calendar.MONTH),
                 selectedDate.get(Calendar.DAY_OF_MONTH));
-        Calendar today = Calendar.getInstance();
-        today.set(Calendar.HOUR_OF_DAY, 0);
-        today.set(Calendar.MINUTE, 0);
-        today.set(Calendar.SECOND, 0);
-        today.set(Calendar.MILLISECOND, 0);
-        picker.getDatePicker().setMinDate(today.getTimeInMillis());
+        Calendar officeToday = Calendar.getInstance(RoomSelection.officeTimeZone());
+        Calendar pickerMin = Calendar.getInstance();
+        pickerMin.clear();
+        pickerMin.set(officeToday.get(Calendar.YEAR), officeToday.get(Calendar.MONTH),
+                officeToday.get(Calendar.DAY_OF_MONTH));
+        picker.getDatePicker().setMinDate(pickerMin.getTimeInMillis());
         picker.show();
     }
 
@@ -191,24 +193,46 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateRoomPreviews() {
         RoomSearch search = currentSearch();
+        int version = ++previewVersion;
         if (!search.isValid()) {
             showRoomPreviews(Collections.emptyList(), getString(R.string.invalid_time_message));
             return;
         }
-
-        List<Room> rooms;
-        try {
-            rooms = search.availableRooms(bookingStore.getBookings());
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not load room previews", error);
-            showRoomPreviews(Collections.emptyList(), getString(R.string.availability_load_title));
+        if (!search.anyRoomFits()) {
+            showRoomPreviews(Collections.emptyList(), getString(R.string.no_rooms_for_capacity));
             return;
         }
+
+        previewSummary.setText(R.string.availability_checking);
+        previewScroller.setVisibility(View.GONE);
+        bookingExecutor.execute(() -> {
+            try {
+                List<Room> rooms = search.availableRooms(bookingStore.reservedRoomNames(search));
+                runOnUiThread(() -> {
+                    if (isLatestPreview(version)) {
+                        showPreviewResults(rooms);
+                    }
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not load room previews", error);
+                runOnUiThread(() -> {
+                    if (isLatestPreview(version)) {
+                        showRoomPreviews(Collections.emptyList(), getString(R.string.availability_load_title));
+                    }
+                });
+            }
+        });
+    }
+
+    private boolean isLatestPreview(int version) {
+        return !isFinishing() && !isDestroyed() && version == previewVersion;
+    }
+
+    private void showPreviewResults(List<Room> rooms) {
         int count = rooms.size();
         String summary = getResources().getQuantityString(R.plurals.room_results, count, count);
         if (count == 0) {
-            summary = getString(search.anyRoomFits()
-                    ? R.string.no_rooms_for_period : R.string.no_rooms_for_capacity);
+            summary = getString(R.string.no_rooms_for_period);
         } else if (count > 1) {
             summary = getString(R.string.room_preview_swipe, summary);
         }
@@ -254,7 +278,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle state) {
+    protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         state.putLong("date", selectedDate.getTimeInMillis());
         state.putInt("start", startMinutes);

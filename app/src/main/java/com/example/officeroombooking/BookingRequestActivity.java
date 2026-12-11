@@ -1,6 +1,7 @@
 package com.example.officeroombooking;
 
 import android.animation.ValueAnimator;
+import android.database.sqlite.SQLiteException;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -8,11 +9,13 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -27,12 +30,18 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 
 public class BookingRequestActivity extends AppCompatActivity {
     static final int RESULT_SHOW_BOOKINGS = RESULT_FIRST_USER;
     private static final String TAG = "BookingRequest";
+    private static final String DEMO_OWNER_ID = "demo-employee";
+
     private RoomSelection selection;
-    private BookingStore store;
+    private SQLiteBookingStore store;
+    private Executor bookingExecutor;
+    private Button submitButton;
+    private boolean storageBusy;
     private String requestId;
     private Booking submitted;
     private NestedScrollView scroll;
@@ -50,6 +59,10 @@ public class BookingRequestActivity extends AppCompatActivity {
             finish();
             return;
         }
+        if (!new EmployeeSession(this).isSignedIn()) {
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_booking_request);
@@ -60,7 +73,9 @@ public class BookingRequestActivity extends AppCompatActivity {
             return insets;
         });
 
-        store = new BookingStore(this);
+        BookingApplication app = (BookingApplication) getApplication();
+        store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
+        bookingExecutor = app.getBookingExecutor();
         requestId = savedInstanceState == null ? null : savedInstanceState.getString("requestId");
         if (requestId == null) {
             requestId = UUID.randomUUID().toString();
@@ -98,8 +113,9 @@ public class BookingRequestActivity extends AppCompatActivity {
         attendeesInput.setText(String.valueOf(selection.attendees));
 
         toolbar.setNavigationOnClickListener(view -> closeRequest());
-        findViewById(R.id.btnCancelBookingRequest).setOnClickListener(view -> finish());
-        findViewById(R.id.btnSubmitBookingRequest).setOnClickListener(view -> submitRequest());
+        findViewById(R.id.btnCancelBookingRequest).setOnClickListener(view -> closeRequest());
+        submitButton = findViewById(R.id.btnSubmitBookingRequest);
+        submitButton.setOnClickListener(view -> submitRequest());
         findViewById(R.id.btnViewMyBookings).setOnClickListener(view -> {
             setResult(RESULT_SHOW_BOOKINGS);
             finish();
@@ -117,22 +133,27 @@ public class BookingRequestActivity extends AppCompatActivity {
     }
 
     private void restoreSubmission() {
-        try {
-            for (Booking booking : store.getBookings()) {
-                if (requestId.equals(booking.id)) {
-                    showConfirmation(booking, false);
-                    return;
-                }
+        setStorageBusy(true);
+        bookingExecutor.execute(() -> {
+            try {
+                Booking saved = store.findForOwner(requestId, DEMO_OWNER_ID);
+                finishStorageWork(() -> {
+                    if (saved != null) {
+                        showConfirmation(saved, false);
+                    }
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not restore the last request", error);
+                finishStorageWork(this::showSaveError);
             }
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not restore the last request", error);
-        }
+        });
     }
 
     private void submitRequest() {
-        if (submitted != null) {
+        if (submitted != null || storageBusy) {
             return;
         }
+
         String title = Objects.toString(titleInput.getText(), "").trim();
         int attendees = parseAttendees();
         boolean validAttendees = attendees >= 1 && attendees <= selection.room.capacity;
@@ -146,17 +167,48 @@ public class BookingRequestActivity extends AppCompatActivity {
 
         Booking request = new Booking(requestId, selection.room.name, title, selection.dateMillis,
                 selection.startMinutes, selection.endMinutes, attendees);
-        try {
-            showConfirmation(store.submit(request), true);
-        } catch (BookingStore.ConflictException conflict) {
-            showConflict(conflict.roomUnavailable);
-        } catch (IllegalStateException error) {
-            new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.booking_save_error_title)
-                    .setMessage(R.string.booking_save_error)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-        }
+        setStorageBusy(true);
+        bookingExecutor.execute(() -> {
+            try {
+                Booking saved = store.submitPending(request, DEMO_OWNER_ID);
+                finishStorageWork(() -> showConfirmation(saved, true));
+            } catch (SQLiteBookingStore.ConflictException conflict) {
+                finishStorageWork(() -> showConflict(conflict.roomUnavailable));
+            } catch (IllegalArgumentException error) {
+                finishStorageWork(() -> new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.invalid_time_title)
+                        .setMessage(R.string.booking_future_time_required)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show());
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not save booking request", error);
+                finishStorageWork(this::showSaveError);
+            }
+        });
+    }
+
+    private void setStorageBusy(boolean busy) {
+        storageBusy = busy;
+        submitButton.setEnabled(!busy);
+        submitButton.setText(busy ? R.string.booking_working : R.string.submit_booking_request);
+    }
+
+    private void finishStorageWork(Runnable onComplete) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            setStorageBusy(false);
+            onComplete.run();
+        });
+    }
+
+    private void showSaveError() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.booking_save_error_title)
+                .setMessage(R.string.booking_save_error)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     private void showConflict(boolean roomUnavailable) {
@@ -219,6 +271,9 @@ public class BookingRequestActivity extends AppCompatActivity {
     }
 
     private void closeRequest() {
+        if (storageBusy) {
+            return;
+        }
         if (submitted != null) {
             setResult(RESULT_OK);
         }
@@ -226,7 +281,7 @@ public class BookingRequestActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle state) {
+    protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("requestId", requestId);
     }

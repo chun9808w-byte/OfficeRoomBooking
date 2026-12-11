@@ -2,6 +2,7 @@ package com.example.officeroombooking;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -11,6 +12,7 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
@@ -19,12 +21,16 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.List;
+import java.util.concurrent.Executor;
 
 public class MyBookingsActivity extends AppCompatActivity {
     private static final String TAG = "MyBookings";
     private static final int HISTORY_TAB = 1;
 
-    private BookingStore store;
+    private SQLiteBookingStore store;
+    private Executor bookingExecutor;
+    private int loadVersion;
+    private boolean withdrawing;
     private View page;
     private TabLayout tabs;
     private LinearLayout bookingList;
@@ -44,13 +50,19 @@ public class MyBookingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!new EmployeeSession(this).isSignedIn()) {
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_my_bookings);
 
         page = findViewById(R.id.myBookingsPage);
         EmployeeNavigation.bind(this, R.id.myBookingsPage, R.id.navMyBookings);
 
-        store = new BookingStore(this);
+        BookingApplication app = (BookingApplication) getApplication();
+        store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
+        bookingExecutor = app.getBookingExecutor();
         bookingList = findViewById(R.id.myBookingList);
         emptyCard = findViewById(R.id.bookingsEmptyCard);
         emptyTitle = findViewById(R.id.bookingsEmptyTitle);
@@ -77,50 +89,72 @@ public class MyBookingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (tabs == null) {
+            return;
+        }
+        if (!new EmployeeSession(this).isSignedIn()) {
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
         renderBookings();
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle state) {
+    protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
-        state.putBoolean("history", tabs.getSelectedTabPosition() == HISTORY_TAB);
+        if (tabs != null) {
+            state.putBoolean("history", tabs.getSelectedTabPosition() == HISTORY_TAB);
+        }
     }
 
     private void renderBookings() {
-        boolean historySelected = tabs.getSelectedTabPosition() == HISTORY_TAB;
+        boolean history = tabs.getSelectedTabPosition() == HISTORY_TAB;
+        int version = ++loadVersion;
         bookingList.removeAllViews();
-        List<Booking> bookings;
-        try {
-            bookings = store.getBookings();
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not load bookings", error);
-            showEmptyState(R.string.bookings_load_error, R.string.bookings_load_error_info);
+        showEmptyState(R.string.bookings_loading, 0);
+        bookingExecutor.execute(() -> {
+            try {
+                List<Booking> bookings = store.listForOwner(SQLiteBookingStore.DEMO_OWNER_ID, history);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && version == loadVersion) {
+                        showBookings(bookings, history);
+                    }
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not load bookings", error);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && version == loadVersion) {
+                        showEmptyState(R.string.bookings_load_error, R.string.bookings_load_error_info);
+                    }
+                });
+            }
+        });
+    }
+
+    private void showBookings(List<Booking> bookings, boolean history) {
+        if (bookings.isEmpty()) {
+            showEmptyState(history ? R.string.bookings_empty_history : R.string.bookings_empty_active,
+                    history ? R.string.bookings_empty_history_info : R.string.bookings_empty_active_info);
             return;
         }
-
-        for (int index = bookings.size() - 1; index >= 0; index--) {
-            Booking booking = bookings.get(index);
-            if ((booking.status == Booking.Status.WITHDRAWN) == historySelected) {
-                addBookingCard(booking);
-            }
+        for (Booking booking : bookings) {
+            addBookingCard(booking, history);
         }
-        if (bookingList.getChildCount() == 0) {
-            showEmptyState(historySelected ? R.string.bookings_empty_history : R.string.bookings_empty_active,
-                    historySelected ? R.string.bookings_empty_history_info : R.string.bookings_empty_active_info);
-        } else {
-            emptyCard.setVisibility(View.GONE);
-            bookingList.setVisibility(View.VISIBLE);
-        }
+        emptyCard.setVisibility(View.GONE);
+        bookingList.setVisibility(View.VISIBLE);
     }
 
     private void showEmptyState(int title, int description) {
         emptyTitle.setText(title);
-        emptyInfo.setText(description);
+        emptyInfo.setVisibility(description == 0 ? View.GONE : View.VISIBLE);
+        if (description != 0) {
+            emptyInfo.setText(description);
+        }
         emptyCard.setVisibility(View.VISIBLE);
         bookingList.setVisibility(View.GONE);
     }
 
-    private void addBookingCard(Booking booking) {
+    private void addBookingCard(Booking booking, boolean history) {
         View card = getLayoutInflater().inflate(R.layout.item_booking, bookingList, false);
         ((TextView) card.findViewById(R.id.bookingCardTitle)).setText(booking.title);
         ((TextView) card.findViewById(R.id.bookingCardRoom)).setText(booking.roomName);
@@ -130,24 +164,26 @@ public class MyBookingsActivity extends AppCompatActivity {
                 R.string.booking_card_metadata, RoomSelection.formatDate(booking.dateMillis), time));
         ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources()
                 .getQuantityString(R.plurals.attendee_count, booking.attendees, booking.attendees));
-        card.findViewById(R.id.bookingDemoLabel).setVisibility(
-                DemoBooking.ID.equals(booking.id) ? View.VISIBLE : View.GONE);
-        bindBookingStatus(card, booking);
+        TextView demoLabel = card.findViewById(R.id.bookingDemoLabel);
+        demoLabel.setText(R.string.booking_demo_account_label);
+        demoLabel.setVisibility(SQLiteBookingStore.DEMO_OWNER_ID.equals(booking.ownerId)
+                ? View.VISIBLE : View.GONE);
+        bindBookingStatus(card, booking, history);
         bookingList.addView(card);
     }
 
-    private void bindBookingStatus(View card, Booking booking) {
+    private void bindBookingStatus(View card, Booking booking, boolean history) {
         TextView badge = card.findViewById(R.id.bookingCardStatus);
         MaterialButton action = card.findViewById(R.id.btnBookingAction);
         switch (booking.status) {
             case PENDING:
-                badge.setText(R.string.pending_approval);
+                badge.setText(history ? R.string.booking_expired : R.string.pending_approval);
                 action.setText(R.string.withdraw_request);
                 action.setContentDescription(getString(R.string.withdraw_request_description, booking.title));
                 action.setOnClickListener(view -> confirmWithdrawal(booking));
                 break;
             case CONFIRMED:
-                badge.setText(R.string.booking_confirmed);
+                badge.setText(history ? R.string.booking_completed : R.string.booking_confirmed);
                 badge.setBackgroundTintList(ColorStateList.valueOf(0xFFEAF5EF));
                 badge.setTextColor(0xFF226141);
                 action.setText(R.string.request_cancellation);
@@ -170,6 +206,15 @@ public class MyBookingsActivity extends AppCompatActivity {
                 badge.setTextColor(getColor(R.color.text_secondary));
                 action.setVisibility(View.GONE);
                 break;
+            case REJECTED:
+                badge.setText(R.string.booking_rejected);
+                break;
+            case CANCELLED:
+                badge.setText(R.string.booking_cancelled);
+                break;
+        }
+        if (history) {
+            action.setVisibility(View.GONE);
         }
     }
 
@@ -183,24 +228,40 @@ public class MyBookingsActivity extends AppCompatActivity {
     }
 
     private void withdraw(String bookingId) {
-        Booking withdrawn;
-        try {
-            withdrawn = store.withdraw(bookingId);
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not withdraw booking", error);
-            Snackbar.make(page, R.string.withdraw_request_error, Snackbar.LENGTH_LONG)
-                    .setAnchorView(R.id.employeeNavigation).show();
+        if (withdrawing) {
             return;
         }
-        renderBookings();
-        if (withdrawn == null) {
-            Snackbar.make(page, R.string.booking_missing, Snackbar.LENGTH_LONG)
-                    .setAnchorView(R.id.employeeNavigation).show();
-        } else {
-            Snackbar.make(page, R.string.withdraw_request_success, Snackbar.LENGTH_LONG)
-                    .setAnchorView(R.id.employeeNavigation)
-                    .setAction(R.string.view_booking_history, view -> tabs.selectTab(tabs.getTabAt(HISTORY_TAB)))
-                    .show();
-        }
+        withdrawing = true;
+        bookingExecutor.execute(() -> {
+            try {
+                boolean updated = store.withdrawPending(bookingId, SQLiteBookingStore.DEMO_OWNER_ID);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    withdrawing = false;
+                    if (updated && tabs.getSelectedTabPosition() != HISTORY_TAB) {
+                        tabs.selectTab(tabs.getTabAt(HISTORY_TAB));
+                    } else {
+                        renderBookings();
+                    }
+                    showNotice(updated ? R.string.withdraw_request_success : R.string.booking_missing);
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not withdraw booking", error);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        withdrawing = false;
+                        showNotice(R.string.withdraw_request_error);
+                    }
+                });
+            }
+        });
+    }
+
+    private void showNotice(int text) {
+        Snackbar.make(page, text, Snackbar.LENGTH_LONG)
+                .setAnchorView(R.id.employeeNavigation)
+                .show();
     }
 }

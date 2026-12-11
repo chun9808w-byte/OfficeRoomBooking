@@ -23,6 +23,7 @@
     <string name="availability_load_title">Couldn’t check room availability</string>
     <string name="availability_load_message">Try checking the same date and time again.</string>
     <string name="availability_retry">Try again</string>
+    <string name="availability_checking">Checking room availability…</string>
     <string name="room_conflict_title">Room unavailable</string>
     <string name="room_conflict_message">Another booking overlaps this time. Choose a different room or time.\n\n%1$s</string>
     <string name="pending_conflict_title">You already requested this room</string>
@@ -48,6 +49,8 @@
     <string name="booking_capacity_limit">This room fits up to %1$d people.</string>
     <string name="booking_capacity_warning">This room seats %1$d. Consider a smaller room to keep larger spaces free.</string>
     <string name="submit_booking_request">Submit request</string>
+    <string name="booking_working">Please wait…</string>
+    <string name="booking_future_time_required">Choose a future start time and an end time after it.</string>
     <string name="request_submitted">Request submitted</string>
     <string name="pending_approval">Pending approval</string>
     <string name="pending_approval_info">Your request has been saved. The room is reserved after a manager approves it.</string>
@@ -62,7 +65,13 @@
     <string name="bookings_empty_active">No active requests</string>
     <string name="bookings_empty_active_info">Your submitted room requests will appear here.</string>
     <string name="bookings_empty_history">No booking history yet</string>
-    <string name="bookings_empty_history_info">Withdrawn requests will appear here.</string>
+    <string name="bookings_empty_history_info">Past bookings and resolved requests will appear here.</string>
+    <string name="bookings_loading">Loading your bookings…</string>
+    <string name="booking_demo_account_label">Demo record</string>
+    <string name="booking_expired">Expired</string>
+    <string name="booking_completed">Completed</string>
+    <string name="booking_rejected">Rejected</string>
+    <string name="booking_cancelled">Cancelled</string>
     <string name="booking_card_metadata">%1$s · %2$s</string>
     <string name="request_withdrawn">Withdrawn</string>
     <string name="withdraw_request">Withdraw request</string>

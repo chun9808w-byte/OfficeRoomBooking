@@ -6,9 +6,11 @@ import java.util.Objects;
 final class Booking {
     enum Status {
         PENDING("pending"),
-        WITHDRAWN("withdrawn"),
         CONFIRMED("confirmed"),
-        CANCELLATION_PENDING("cancellation_pending");
+        CANCELLATION_PENDING("cancellation_pending"),
+        WITHDRAWN("withdrawn"),
+        REJECTED("rejected"),
+        CANCELLED("cancelled");
 
         final String storageCode;
 
@@ -26,6 +28,11 @@ final class Booking {
     final int attendees;
     final Status status;
     final String cancellationReason;
+    // Null means ownership or timing is unknown in a legacy record.
+    final String ownerId;
+    final Long submittedAt;
+    final Long cancellationRequestedAt;
+
 
     Booking(String id, String roomName, String title, long dateMillis,
             int startMinutes, int endMinutes, int attendees) {
@@ -38,7 +45,16 @@ final class Booking {
     }
 
     Booking(String id, String roomName, String title, long dateMillis,
-            int startMinutes, int endMinutes, int attendees, Status status, String cancellationReason) {
+            int startMinutes, int endMinutes, int attendees,
+            Status status, String cancellationReason) {
+        this(id, roomName, title, dateMillis, startMinutes, endMinutes,
+                attendees, status, cancellationReason, null, null, null);
+    }
+
+    Booking(String id, String roomName, String title, long dateMillis,
+            int startMinutes, int endMinutes, int attendees,
+            Status status, String cancellationReason,
+            String ownerId, Long submittedAt, Long cancellationRequestedAt) {
         this.id = Objects.requireNonNull(id);
         this.roomName = Objects.requireNonNull(roomName);
         this.title = Objects.requireNonNull(title);
@@ -48,6 +64,22 @@ final class Booking {
         this.attendees = attendees;
         this.status = Objects.requireNonNull(status);
         this.cancellationReason = Objects.requireNonNull(cancellationReason);
+
+        if (ownerId != null) {
+            if (ownerId.trim().isEmpty()) {
+                throw new IllegalArgumentException("An owner ID must not be blank.");
+            }
+            if (submittedAt == null) {
+                throw new IllegalArgumentException("An owned booking needs a submission timestamp.");
+            }
+            if (status == Status.CANCELLATION_PENDING && cancellationRequestedAt == null) {
+                throw new IllegalArgumentException("A cancellation request needs a timestamp.");
+            }
+        }
+
+        this.ownerId = ownerId;
+        this.submittedAt = submittedAt;
+        this.cancellationRequestedAt = cancellationRequestedAt;
     }
 
     boolean reservesRoom() {

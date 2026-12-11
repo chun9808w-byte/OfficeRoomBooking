@@ -2,8 +2,10 @@ package com.example.officeroombooking;
 
 import android.content.Context;
 import android.content.Intent;
+import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -17,9 +19,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 
+import java.util.concurrent.Executor;
+
 public class CancellationRequestActivity extends AppCompatActivity {
     private static final String TAG = "CancellationRequest";
     private static final String BOOKING_ID = "bookingId";
+
+    private SQLiteBookingStore store;
+    private Executor bookingExecutor;
+    private Button submitButton;
 
     static Intent open(Context context, String bookingId) {
         return new Intent(context, CancellationRequestActivity.class).putExtra(BOOKING_ID, bookingId);
@@ -28,6 +36,10 @@ public class CancellationRequestActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!new EmployeeSession(this).isSignedIn()) {
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_cancellation_request);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.cancellationPage), (view, insets) -> {
@@ -41,13 +53,45 @@ public class CancellationRequestActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(view -> finish());
         findViewById(R.id.btnBackToBookings).setOnClickListener(view -> finish());
 
-        BookingStore store = new BookingStore(this);
-        Booking booking = findConfirmedBooking(store, getIntent().getStringExtra(BOOKING_ID));
-        if (booking == null) {
+        BookingApplication app = (BookingApplication) getApplication();
+        store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
+        bookingExecutor = app.getBookingExecutor();
+        submitButton = findViewById(R.id.btnSubmitCancellation);
+        submitButton.setEnabled(false);
+        String bookingId = getIntent().getStringExtra(BOOKING_ID);
+        if (bookingId == null) {
             showUnavailable();
             return;
         }
+        loadBooking(bookingId);
+    }
 
+    private void loadBooking(String bookingId) {
+        bookingExecutor.execute(() -> {
+            try {
+                Booking booking = store.findCancellableForOwner(bookingId, SQLiteBookingStore.DEMO_OWNER_ID);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (booking == null) {
+                        showUnavailable();
+                    } else {
+                        showBooking(booking);
+                    }
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not load booking for cancellation", error);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        showUnavailable();
+                    }
+                });
+            }
+        });
+    }
+
+    private void showBooking(Booking booking) {
         ((TextView) findViewById(R.id.cancellationBookingTitle)).setText(booking.title);
         ((TextView) findViewById(R.id.cancellationRoomName)).setText(booking.roomName);
         String time = getString(R.string.room_time_range,
@@ -57,41 +101,43 @@ public class CancellationRequestActivity extends AppCompatActivity {
 
         MaterialAutoCompleteTextView reason = findViewById(R.id.cancellationReason);
         reason.setSimpleItems(R.array.cancellation_reasons);
-        findViewById(R.id.btnSubmitCancellation).setOnClickListener(view -> {
+        submitButton.setEnabled(true);
+        submitButton.setOnClickListener(view -> {
             String selectedReason = reason.getText().toString();
             if (selectedReason.equals(getString(R.string.cancellation_no_reason))) {
                 selectedReason = "";
             }
-            submitCancellation(store, booking.id, selectedReason);
+            submitCancellation(booking.id, selectedReason);
         });
     }
 
-    private Booking findConfirmedBooking(BookingStore store, String bookingId) {
-        try {
-            for (Booking booking : store.getBookings()) {
-                if (booking.id.equals(bookingId) && booking.status == Booking.Status.CONFIRMED) {
-                    return booking;
-                }
+    private void submitCancellation(String bookingId, String reason) {
+        submitButton.setEnabled(false);
+        bookingExecutor.execute(() -> {
+            try {
+                boolean updated = store.requestCancellation(bookingId, SQLiteBookingStore.DEMO_OWNER_ID, reason);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (updated) {
+                        setResult(RESULT_OK);
+                        finish();
+                    } else {
+                        showUnavailable();
+                    }
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not save cancellation request", error);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        submitButton.setEnabled(true);
+                        Snackbar.make(findViewById(R.id.cancellationPage),
+                                R.string.cancellation_save_error, Snackbar.LENGTH_LONG).show();
+                    }
+                });
             }
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not load booking for cancellation", error);
-        }
-        return null;
-    }
-
-    private void submitCancellation(BookingStore store, String bookingId, String reason) {
-        try {
-            if (store.requestCancellation(bookingId, reason) == null) {
-                showUnavailable();
-                return;
-            }
-            setResult(RESULT_OK);
-            finish();
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not save cancellation request", error);
-            Snackbar.make(findViewById(R.id.cancellationPage),
-                    R.string.cancellation_save_error, Snackbar.LENGTH_LONG).show();
-        }
+        });
     }
 
     private void showUnavailable() {

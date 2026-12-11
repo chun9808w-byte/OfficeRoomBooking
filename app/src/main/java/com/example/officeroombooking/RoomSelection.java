@@ -6,6 +6,8 @@ import android.content.Intent;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.TimeZone;
+
 
 final class RoomSelection {
     private static final String ROOM = "room";
@@ -59,9 +61,14 @@ final class RoomSelection {
                 formatTime(startMinutes), formatTime(endMinutes));
     }
 
+    static TimeZone officeTimeZone() {
+        return TimeZone.getTimeZone("Asia/Kuala_Lumpur");
+    }
+
     static String formatDate(long dateMillis) {
-        return new SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault())
-                .format(new Date(dateMillis));
+        SimpleDateFormat format = new SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault());
+        format.setTimeZone(officeTimeZone());
+        return format.format(new Date(dateMillis));
     }
 
     static String formatTime(int minutes) {

@@ -2,6 +2,7 @@ package com.example.officeroombooking;
 
 import android.content.Context;
 import android.content.Intent;
+import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -21,6 +22,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 public class RoomSearchResultsActivity extends AppCompatActivity {
     static final int RESULT_EDIT_ATTENDEES = RESULT_FIRST_USER + 1;
@@ -33,7 +35,9 @@ public class RoomSearchResultsActivity extends AppCompatActivity {
 
     private RoomSearch search;
 
-    private BookingStore bookingStore;
+    private SQLiteBookingStore bookingStore;
+    private Executor bookingExecutor;
+    private int searchVersion;
     private LinearLayout roomList;
     private TextView resultsSummary;
     private List<Room> visibleRooms = Collections.emptyList();
@@ -57,6 +61,10 @@ public class RoomSearchResultsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!new EmployeeSession(this).isSignedIn()) {
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
         Intent query = getIntent();
         search = new RoomSearch(query.getLongExtra(DATE, 0), query.getIntExtra(START, -1),
                 query.getIntExtra(END, -1), query.getIntExtra(ATTENDEES, 0));
@@ -85,7 +93,9 @@ public class RoomSearchResultsActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.resultsSearchTime)).setText(
                 getString(R.string.room_search_summary, time, attendeeLabel(search.attendees)));
 
-        bookingStore = new BookingStore(this);
+        BookingApplication app = (BookingApplication) getApplication();
+        bookingStore = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
+        bookingExecutor = app.getBookingExecutor();
         roomList = findViewById(R.id.roomListContainer);
         resultsSummary = findViewById(R.id.txtResultsSummary);
     }
@@ -99,24 +109,41 @@ public class RoomSearchResultsActivity extends AppCompatActivity {
     }
 
     private void showRooms() {
-        List<Booking> bookings;
-        try {
-            bookings = bookingStore.getBookings();
-        } catch (IllegalStateException error) {
-            Log.w(TAG, "Could not check room availability", error);
-            renderRooms(Collections.emptyList(), R.string.availability_load_title,
-                    R.string.availability_load_message, R.string.availability_retry, this::showRooms);
+        int version = ++searchVersion;
+        if (!search.anyRoomFits()) {
+            renderRooms(Collections.emptyList(), R.string.no_rooms_for_capacity,
+                    R.string.no_matching_rooms, R.string.change_search_attendees,
+                    () -> returnToRooms(RESULT_EDIT_ATTENDEES));
             return;
         }
 
-        List<Room> matches = search.availableRooms(bookings);
-        if (search.anyRoomFits()) {
-            renderRooms(matches, R.string.no_rooms_for_period, R.string.no_rooms_for_period_info,
-                    R.string.change_booking_period, () -> returnToRooms(RESULT_OK));
-        } else {
-            renderRooms(matches, R.string.no_rooms_for_capacity, R.string.no_matching_rooms,
-                    R.string.change_search_attendees, () -> returnToRooms(RESULT_EDIT_ATTENDEES));
-        }
+        resultsSummary.setText(R.string.availability_checking);
+        resultsSummary.setVisibility(View.VISIBLE);
+        roomList.setVisibility(View.GONE);
+        findViewById(R.id.roomEmptyState).setVisibility(View.GONE);
+        bookingExecutor.execute(() -> {
+            try {
+                List<Room> matches = search.availableRooms(bookingStore.reservedRoomNames(search));
+                runOnUiThread(() -> {
+                    if (isLatestSearch(version)) {
+                        renderRooms(matches, R.string.no_rooms_for_period, R.string.no_rooms_for_period_info,
+                                R.string.change_booking_period, () -> returnToRooms(RESULT_OK));
+                    }
+                });
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not check room availability", error);
+                runOnUiThread(() -> {
+                    if (isLatestSearch(version)) {
+                        renderRooms(Collections.emptyList(), R.string.availability_load_title,
+                                R.string.availability_load_message, R.string.availability_retry, this::showRooms);
+                    }
+                });
+            }
+        });
+    }
+
+    private boolean isLatestSearch(int version) {
+        return !isFinishing() && !isDestroyed() && version == searchVersion;
     }
 
     private void renderRooms(List<Room> rooms, int emptyTitle, int emptyMessage,

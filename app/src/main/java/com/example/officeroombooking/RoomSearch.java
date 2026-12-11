@@ -2,6 +2,7 @@ package com.example.officeroombooking;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 final class RoomSearch {
     final long dateMillis;
@@ -30,24 +31,14 @@ final class RoomSearch {
         return false;
     }
 
-    List<Room> availableRooms(List<Booking> bookings) {
+    List<Room> availableRooms(Set<String> reservedRooms) {
         List<Room> available = new ArrayList<>();
         for (Room room : Room.CATALOGUE) {
-            if (room.capacity >= attendees && isAvailable(room, bookings)) {
+            if (room.capacity >= attendees && !reservedRooms.contains(room.name)) {
                 available.add(room);
             }
         }
         return available;
-    }
-
-    private boolean isAvailable(Room room, List<Booking> bookings) {
-        for (Booking booking : bookings) {
-            if (booking.reservesRoom()
-                    && booking.overlaps(room.name, dateMillis, startMinutes, endMinutes)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     RoomSelection select(Room room) {
