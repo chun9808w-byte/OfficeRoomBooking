@@ -184,8 +184,8 @@ public class MyBookingsActivity extends AppCompatActivity {
                 break;
             case CONFIRMED:
                 badge.setText(history ? R.string.booking_completed : R.string.booking_confirmed);
-                badge.setBackgroundTintList(ColorStateList.valueOf(0xFFEAF5EF));
-                badge.setTextColor(0xFF226141);
+                badge.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.booking_confirmed_background)));
+                badge.setTextColor(getColor(R.color.booking_confirmed_text));
                 action.setText(R.string.request_cancellation);
                 action.setContentDescription(getString(R.string.request_cancellation_description, booking.title));
                 action.setOnClickListener(view ->

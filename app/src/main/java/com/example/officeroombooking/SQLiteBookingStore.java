@@ -191,7 +191,7 @@ final class SQLiteBookingStore {
 
     // Checks availability and saves the confirmed reservation in one write transaction.
     Booking createManagerBooking(EmployeeSession session, String id, ManagerRecipient recipient,
-            String title, RoomSelection selection) {
+                                 String title, RoomSelection selection) {
         requireManager(session);
         if (title.trim().isEmpty() || selection.attendees < 1 || selection.attendees > selection.room.capacity) {
             throw new IllegalArgumentException("Enter a title and a valid attendee count.");
@@ -267,6 +267,22 @@ final class SQLiteBookingStore {
         return requests;
     }
 
+    List<Booking> listReservationsForManager(EmployeeSession session) {
+        requireManager(session);
+        String now = Long.toString(System.currentTimeMillis());
+        List<Booking> reservations = new ArrayList<>();
+        try (Cursor rows = databaseHelper.getReadableDatabase().rawQuery(
+                "SELECT " + BOOKING_COLUMNS + " FROM bookings"
+                        + " WHERE " + RESERVING_STATUS + " AND end_at > ?"
+                        + " ORDER BY start_at ASC, submitted_at ASC, id ASC",
+                new String[] {now})) {
+            while (rows.moveToNext()) {
+                reservations.add(readBooking(rows));
+            }
+        }
+        return reservations;
+    }
+
     ApprovalResult approvePendingRequest(EmployeeSession session, String bookingId) {
         requireManager(session);
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
@@ -317,7 +333,7 @@ final class SQLiteBookingStore {
     }
 
     private boolean resolveManagerRequest(EmployeeSession session, String bookingId,
-            Booking.Status status, String eligibleRequest) {
+                                          Booking.Status status, String eligibleRequest) {
         requireManager(session);
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
         db.beginTransaction();

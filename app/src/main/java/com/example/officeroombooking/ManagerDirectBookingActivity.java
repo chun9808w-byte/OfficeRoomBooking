@@ -3,6 +3,7 @@ package com.example.officeroombooking;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.database.sqlite.SQLiteException;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -18,7 +19,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.widget.NestedScrollView;
+
+import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.Calendar;
 import java.util.UUID;
@@ -106,7 +108,8 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         startButton.setOnClickListener(view -> chooseTime(true));
         endButton.setOnClickListener(view -> chooseTime(false));
         submit.setOnClickListener(view -> save());
-        findViewById(R.id.managerDirectBack).setOnClickListener(view -> finish());
+        MaterialToolbar toolbar = findViewById(R.id.managerDirectToolbar);
+        toolbar.setNavigationOnClickListener(view -> finish());
     }
 
     @Override
@@ -247,8 +250,8 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
             }
             setSaving(false);
             if (saved || errorMessage != 0) {
-                NestedScrollView scroll = findViewById(R.id.managerDirectPage);
-                feedback.post(() -> scroll.smoothScrollTo(0, feedback.getBottom()));
+                feedback.post(() -> feedback.requestRectangleOnScreen(
+                        new Rect(0, 0, feedback.getWidth(), feedback.getHeight())));
             }
         });
     }

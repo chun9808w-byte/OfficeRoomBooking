@@ -30,6 +30,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
     private TextView feedback;
     private MaterialButton signOut;
     private MaterialButton newBooking;
+    private MaterialButton reservations;
     private boolean savingDecision;
     private int loadVersion;
 
@@ -84,6 +85,9 @@ public class ManagerReviewActivity extends AppCompatActivity {
         newBooking = findViewById(R.id.btnManagerNewBooking);
         newBooking.setOnClickListener(view ->
                 startActivity(new Intent(this, ManagerDirectBookingActivity.class)));
+        reservations = findViewById(R.id.btnManagerReservations);
+        reservations.setOnClickListener(view ->
+                startActivity(new Intent(this, ManagerReservationsActivity.class)));
         signOut = findViewById(R.id.btnManagerSignOut);
         signOut.setOnClickListener(view -> {
             session.signOut();
@@ -208,6 +212,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         savingDecision = true;
         signOut.setEnabled(false);
         newBooking.setEnabled(false);
+        reservations.setEnabled(false);
         requestList.removeAllViews();
         feedback.setText(decision.progress);
         bookingExecutor.execute(() -> {
@@ -245,6 +250,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
             savingDecision = false;
             signOut.setEnabled(true);
             newBooking.setEnabled(true);
+            reservations.setEnabled(true);
             loadRequests(notice);
         }
     }

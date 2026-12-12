@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -50,7 +51,9 @@ public class EmployeeSignInActivity extends AppCompatActivity {
     }
 
     private void showManagerSignIn(EmployeeSession session) {
-        LinearLayout fields = new LinearLayout(this);
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(
+                new ContextThemeWrapper(this, R.style.Theme_OfficeRoomBooking_Manager));
+        LinearLayout fields = new LinearLayout(builder.getContext());
         fields.setOrientation(LinearLayout.VERTICAL);
         int spacing = Math.round(24 * getResources().getDisplayMetrics().density);
         fields.setPadding(spacing, spacing / 2, spacing, 0);
@@ -60,7 +63,7 @@ public class EmployeeSignInActivity extends AppCompatActivity {
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         TextInputLayout codeLayout = (TextInputLayout) fields.getChildAt(1);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        AlertDialog dialog = builder
                 .setTitle(R.string.manager_demo_sign_in)
                 .setMessage(R.string.manager_demo_sign_in_info)
                 .setView(fields)
@@ -82,7 +85,7 @@ public class EmployeeSignInActivity extends AppCompatActivity {
     }
 
     private TextInputEditText addInput(LinearLayout parent, int hint, int inputType) {
-        TextInputLayout container = new TextInputLayout(this);
+        TextInputLayout container = new TextInputLayout(parent.getContext());
         container.setHint(getString(hint));
         TextInputEditText input = new TextInputEditText(container.getContext());
         input.setSingleLine(true);

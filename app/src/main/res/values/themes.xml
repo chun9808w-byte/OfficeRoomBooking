@@ -6,4 +6,10 @@
     </style>
 
     <style name="Theme.OfficeRoomBooking" parent="Base.Theme.OfficeRoomBooking" />
+
+    <style name="Theme.OfficeRoomBooking.Manager" parent="Theme.OfficeRoomBooking">
+        <item name="colorPrimary">@color/primary_blue</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="android:colorAccent">@color/primary_blue</item>
+    </style>
 </resources>

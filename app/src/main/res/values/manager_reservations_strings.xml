@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manager_reservations_title">Reservations</string>
+    <string name="manager_reservations_loading">Loading reservations…</string>
+    <string name="manager_reservations_empty">No active room reservations.</string>
+    <string name="manager_reservations_load_error">Couldn’t load reservations. Try again.</string>
+    <string name="manager_reservations_owner">Booked for %1$s</string>
+    <plurals name="manager_reservations_count">
+        <item quantity="one">%d active reservation</item>
+        <item quantity="other">%d active reservations</item>
+    </plurals>
+</resources>

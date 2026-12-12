@@ -15,10 +15,16 @@
         <activity
             android:name=".ManagerDirectBookingActivity"
             android:exported="false"
+            android:theme="@style/Theme.OfficeRoomBooking.Manager"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ManagerReviewActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.OfficeRoomBooking.Manager" />
+        <activity
+            android:name=".ManagerReservationsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OfficeRoomBooking.Manager" />
         <activity
             android:name=".RoomSearchResultsActivity"
             android:exported="false" />
