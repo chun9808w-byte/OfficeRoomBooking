@@ -1,5 +1,6 @@
 package com.example.officeroombooking;
 
+import android.content.Intent;
 import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
@@ -28,6 +29,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
     private LinearLayout requestList;
     private TextView feedback;
     private MaterialButton signOut;
+    private MaterialButton newBooking;
     private boolean savingDecision;
     private int loadVersion;
 
@@ -79,6 +81,9 @@ public class ManagerReviewActivity extends AppCompatActivity {
         bookingExecutor = app.getBookingExecutor();
         requestList = findViewById(R.id.managerRequestList);
         feedback = findViewById(R.id.managerReviewFeedback);
+        newBooking = findViewById(R.id.btnManagerNewBooking);
+        newBooking.setOnClickListener(view ->
+                startActivity(new Intent(this, ManagerDirectBookingActivity.class)));
         signOut = findViewById(R.id.btnManagerSignOut);
         signOut.setOnClickListener(view -> {
             session.signOut();
@@ -202,6 +207,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         }
         savingDecision = true;
         signOut.setEnabled(false);
+        newBooking.setEnabled(false);
         requestList.removeAllViews();
         feedback.setText(decision.progress);
         bookingExecutor.execute(() -> {
@@ -238,6 +244,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         if (canShowManagerReview()) {
             savingDecision = false;
             signOut.setEnabled(true);
+            newBooking.setEnabled(true);
             loadRequests(notice);
         }
     }

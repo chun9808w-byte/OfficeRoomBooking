@@ -13,6 +13,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.OfficeRoomBooking">
         <activity
+            android:name=".ManagerDirectBookingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ManagerReviewActivity"
             android:exported="false" />
         <activity

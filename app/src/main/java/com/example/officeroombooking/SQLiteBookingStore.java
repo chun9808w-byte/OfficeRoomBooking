@@ -16,6 +16,17 @@ final class SQLiteBookingStore {
 
     static final String DEMO_OWNER_ID = "demo-employee";
 
+    enum ManagerRecipient {
+        SELF("demo-manager"),
+        EMPLOYEE(DEMO_OWNER_ID);
+
+        final String ownerId;
+
+        ManagerRecipient(String ownerId) {
+            this.ownerId = ownerId;
+        }
+    }
+
     private static final String BOOKING_COLUMNS =
             "id, room_name, title, start_at, end_at, attendees, status, cancellation_reason, "
                     + "owner_id, submitted_at, cancellation_requested_at";
@@ -178,6 +189,62 @@ final class SQLiteBookingStore {
                 new String[] {bookingId, ownerId, Long.toString(now)}) == 1;
     }
 
+    // Checks availability and saves the confirmed reservation in one write transaction.
+    Booking createManagerBooking(EmployeeSession session, String id, ManagerRecipient recipient,
+            String title, RoomSelection selection) {
+        requireManager(session);
+        if (title.trim().isEmpty() || selection.attendees < 1 || selection.attendees > selection.room.capacity) {
+            throw new IllegalArgumentException("Enter a title and a valid attendee count.");
+        }
+
+        long startAt = slotTimestamp(selection.dateMillis, selection.startMinutes);
+        long endAt = slotTimestamp(selection.dateMillis, selection.endMinutes);
+        SQLiteDatabase db = databaseHelper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            requireManager(session);
+            Booking existing = findForOwner(id, recipient.ownerId);
+            if (existing != null) {
+                db.setTransactionSuccessful();
+                return existing;
+            }
+
+            long now = System.currentTimeMillis();
+            if (startAt <= now || endAt <= startAt) {
+                throw new IllegalArgumentException("Choose a future start and a later end.");
+            }
+            if (hasReservationOverlap(db, selection.room.name, startAt, endAt)) {
+                throw new ConflictException(true);
+            }
+
+            ContentValues values = new ContentValues();
+            values.put("id", id);
+            values.put("owner_id", recipient.ownerId);
+            values.put("room_name", selection.room.name);
+            values.put("title", title);
+            values.put("start_at", startAt);
+            values.put("end_at", endAt);
+            values.put("attendees", selection.attendees);
+            values.put("status", Booking.Status.CONFIRMED.storageCode);
+            values.put("submitted_at", now);
+            db.insertOrThrow("bookings", null, values);
+            Booking saved = findForOwner(id, recipient.ownerId);
+            db.setTransactionSuccessful();
+            return saved;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private boolean hasReservationOverlap(SQLiteDatabase db, String roomName, long startAt, long endAt) {
+        try (Cursor conflicts = db.rawQuery(
+                "SELECT 1 FROM bookings WHERE room_name = ? AND " + RESERVING_STATUS
+                        + " AND " + OVERLAP_CONDITION + " LIMIT 1",
+                new String[] {roomName, Long.toString(endAt), Long.toString(startAt)})) {
+            return conflicts.moveToFirst();
+        }
+    }
+
     enum ApprovalResult {
         APPROVED, ROOM_UNAVAILABLE, NOT_ACTIONABLE
     }
@@ -222,13 +289,8 @@ final class SQLiteBookingStore {
             }
 
             // The check and update share the same write transaction.
-            try (Cursor conflicts = db.rawQuery(
-                    "SELECT 1 FROM bookings WHERE room_name = ? AND " + RESERVING_STATUS
-                            + " AND " + OVERLAP_CONDITION + " LIMIT 1",
-                    new String[] {roomName, Long.toString(endAt), Long.toString(startAt)})) {
-                if (conflicts.moveToFirst()) {
-                    return ApprovalResult.ROOM_UNAVAILABLE;
-                }
+            if (hasReservationOverlap(db, roomName, startAt, endAt)) {
+                return ApprovalResult.ROOM_UNAVAILABLE;
             }
 
             ContentValues values = new ContentValues();

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manager_direct_new">New booking</string>
+    <string name="manager_direct_back">Back to Manager review</string>
+    <string name="manager_direct_recipient">Booking for</string>
+    <string name="manager_direct_self">Myself (Manager)</string>
+    <string name="manager_direct_employee">Demo Employee</string>
+    <string name="manager_direct_room">Room</string>
+    <string name="manager_direct_room_capacity">%1$s (%2$d people)</string>
+    <string name="manager_direct_title">Booking title</string>
+    <string name="manager_direct_date">Booking date</string>
+    <string name="manager_direct_start">Start · %1$s</string>
+    <string name="manager_direct_end">End · %1$s</string>
+    <string name="manager_direct_office_time">Office time (Kuala Lumpur)</string>
+    <string name="manager_direct_attendees">Number of attendees</string>
+    <string name="manager_direct_submit">Confirm booking</string>
+    <string name="manager_direct_title_required">Enter a booking title.</string>
+    <string name="manager_direct_attendees_invalid">Enter an attendee count from 1 to %1$d.</string>
+    <string name="manager_direct_checking">Checking room availability…</string>
+    <string name="manager_direct_overlap">This room is already reserved during the selected time. Choose a different time or room.</string>
+    <string name="manager_direct_save_failed">Could not save the booking. Please try again.</string>
+    <string name="manager_direct_confirmed">Confirmed for %1$s\n%2$s · %3$s\n%4$s · %5$s–%6$s</string>
+</resources>
