@@ -31,6 +31,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
     private MaterialButton signOut;
     private MaterialButton newBooking;
     private MaterialButton reservations;
+    private MaterialButton roomStatus;
     private boolean savingDecision;
     private int loadVersion;
 
@@ -88,6 +89,9 @@ public class ManagerReviewActivity extends AppCompatActivity {
         reservations = findViewById(R.id.btnManagerReservations);
         reservations.setOnClickListener(view ->
                 startActivity(new Intent(this, ManagerReservationsActivity.class)));
+        roomStatus = findViewById(R.id.btnManagerRoomStatus);
+        roomStatus.setOnClickListener(view ->
+                startActivity(new Intent(this, ManagerRoomStatusActivity.class)));
         signOut = findViewById(R.id.btnManagerSignOut);
         signOut.setOnClickListener(view -> {
             session.signOut();
@@ -213,6 +217,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         signOut.setEnabled(false);
         newBooking.setEnabled(false);
         reservations.setEnabled(false);
+        roomStatus.setEnabled(false);
         requestList.removeAllViews();
         feedback.setText(decision.progress);
         bookingExecutor.execute(() -> {
@@ -251,6 +256,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
             signOut.setEnabled(true);
             newBooking.setEnabled(true);
             reservations.setEnabled(true);
+            roomStatus.setEnabled(true);
             loadRequests(notice);
         }
     }

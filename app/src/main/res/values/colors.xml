@@ -9,5 +9,6 @@
     <color name="text_secondary">#66727D</color>
     <color name="booking_confirmed_background">#EAF5EF</color>
     <color name="booking_confirmed_text">#226141</color>
+    <color name="room_booked_text">#715116</color>
 
 </resources>

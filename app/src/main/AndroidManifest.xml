@@ -26,6 +26,10 @@
             android:exported="false"
             android:theme="@style/Theme.OfficeRoomBooking.Manager" />
         <activity
+            android:name=".ManagerRoomStatusActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OfficeRoomBooking.Manager" />
+        <activity
             android:name=".RoomSearchResultsActivity"
             android:exported="false" />
         <activity

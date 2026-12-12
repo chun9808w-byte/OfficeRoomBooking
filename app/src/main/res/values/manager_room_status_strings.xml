@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manager_room_status_title">Room status</string>
+    <string name="manager_room_status_check">Check status</string>
+    <string name="manager_room_status_booked">Booked</string>
+    <string name="manager_room_status_vacant">Vacant</string>
+    <string name="manager_room_status_loading">Checking room status…</string>
+    <string name="manager_room_status_ready">Select Check status to update the list.</string>
+    <string name="manager_room_status_invalid_time">Choose an end time after the start time.</string>
+    <string name="manager_room_status_error">Couldn’t load room status. Try Check status again.</string>
+</resources>

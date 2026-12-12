@@ -85,6 +85,14 @@
                     android:text="@string/manager_reservations_title" />
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnManagerRoomStatus"
+                style="@style/Widget.OfficeRoomBooking.FilterButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/manager_room_status_title" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

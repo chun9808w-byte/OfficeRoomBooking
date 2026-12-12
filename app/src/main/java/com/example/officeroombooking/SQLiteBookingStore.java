@@ -113,8 +113,12 @@ final class SQLiteBookingStore {
 
     // Check reservations across all owners. The caller receives room names only.
     Set<String> reservedRoomNames(RoomSearch search) {
-        long startAt = slotTimestamp(search.dateMillis, search.startMinutes);
-        long endAt = slotTimestamp(search.dateMillis, search.endMinutes);
+        return reservedRoomNames(search.dateMillis, search.startMinutes, search.endMinutes);
+    }
+
+    Set<String> reservedRoomNames(long dateMillis, int startMinutes, int endMinutes) {
+        long startAt = slotTimestamp(dateMillis, startMinutes);
+        long endAt = slotTimestamp(dateMillis, endMinutes);
         Set<String> rooms = new HashSet<>();
         try (Cursor rows = databaseHelper.getReadableDatabase().rawQuery(
                 "SELECT DISTINCT room_name FROM bookings WHERE " + RESERVING_STATUS
