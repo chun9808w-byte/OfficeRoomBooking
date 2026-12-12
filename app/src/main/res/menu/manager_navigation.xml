@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/navManagerReview"
+        android:icon="@drawable/ic_manager_review"
+        android:title="@string/manager_review_tab" />
+    <item
+        android:id="@+id/navManagerNewBooking"
+        android:icon="@drawable/ic_manager_new_booking"
+        android:title="@string/manager_direct_new" />
+    <item
+        android:id="@+id/navManagerReservations"
+        android:icon="@drawable/ic_booking_calendar"
+        android:title="@string/manager_reservations_title" />
+    <item
+        android:id="@+id/navManagerRoomStatus"
+        android:icon="@drawable/ic_employee_rooms"
+        android:title="@string/manager_room_status_title" />
+</menu>

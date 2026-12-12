@@ -1,6 +1,5 @@
 package com.example.officeroombooking;
 
-import android.content.Intent;
 import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
@@ -15,6 +14,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -29,9 +29,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
     private LinearLayout requestList;
     private TextView feedback;
     private MaterialButton signOut;
-    private MaterialButton newBooking;
-    private MaterialButton reservations;
-    private MaterialButton roomStatus;
+    private BottomNavigationView navigation;
     private boolean savingDecision;
     private int loadVersion;
 
@@ -75,7 +73,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
             Insets padding = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
-            return insets;
+            return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.setAccessibilityHeading(findViewById(R.id.managerReviewTitle), true);
         BookingApplication app = (BookingApplication) getApplication();
@@ -83,15 +81,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         bookingExecutor = app.getBookingExecutor();
         requestList = findViewById(R.id.managerRequestList);
         feedback = findViewById(R.id.managerReviewFeedback);
-        newBooking = findViewById(R.id.btnManagerNewBooking);
-        newBooking.setOnClickListener(view ->
-                startActivity(new Intent(this, ManagerDirectBookingActivity.class)));
-        reservations = findViewById(R.id.btnManagerReservations);
-        reservations.setOnClickListener(view ->
-                startActivity(new Intent(this, ManagerReservationsActivity.class)));
-        roomStatus = findViewById(R.id.btnManagerRoomStatus);
-        roomStatus.setOnClickListener(view ->
-                startActivity(new Intent(this, ManagerRoomStatusActivity.class)));
+        navigation = ManagerNavigation.bind(this, R.id.navManagerReview);
         signOut = findViewById(R.id.btnManagerSignOut);
         signOut.setOnClickListener(view -> {
             session.signOut();
@@ -215,9 +205,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         }
         savingDecision = true;
         signOut.setEnabled(false);
-        newBooking.setEnabled(false);
-        reservations.setEnabled(false);
-        roomStatus.setEnabled(false);
+        navigation.getMenu().setGroupEnabled(0, false);
         requestList.removeAllViews();
         feedback.setText(decision.progress);
         bookingExecutor.execute(() -> {
@@ -254,9 +242,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
         if (canShowManagerReview()) {
             savingDecision = false;
             signOut.setEnabled(true);
-            newBooking.setEnabled(true);
-            reservations.setEnabled(true);
-            roomStatus.setEnabled(true);
+            navigation.getMenu().setGroupEnabled(0, true);
             loadRequests(notice);
         }
     }

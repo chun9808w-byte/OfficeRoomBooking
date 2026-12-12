@@ -62,41 +62,9 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnManagerNewBooking"
-                    style="@style/Widget.OfficeRoomBooking.PrimaryButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:text="@string/manager_direct_new" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnManagerReservations"
-                    style="@style/Widget.OfficeRoomBooking.FilterButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/manager_reservations_title" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnManagerRoomStatus"
-                style="@style/Widget.OfficeRoomBooking.FilterButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/manager_room_status_title" />
-
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
                 android:accessibilityHeading="true"
                 android:text="@string/manager_requests_heading"
                 android:textColor="@color/text_primary"
@@ -120,4 +88,6 @@
                 android:orientation="vertical" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/view_manager_navigation" />
 </LinearLayout>

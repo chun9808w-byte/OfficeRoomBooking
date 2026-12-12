@@ -327,17 +327,22 @@ final class SQLiteBookingStore {
     }
 
     boolean rejectPendingRequest(EmployeeSession session, String bookingId) {
-        return resolveManagerRequest(session, bookingId, Booking.Status.REJECTED,
+        return updateManagerBookingStatus(session, bookingId, Booking.Status.REJECTED,
                 "id = ? AND status = 'pending' AND start_at > ?");
     }
 
     boolean approveCancellation(EmployeeSession session, String bookingId) {
-        return resolveManagerRequest(session, bookingId, Booking.Status.CANCELLED,
+        return updateManagerBookingStatus(session, bookingId, Booking.Status.CANCELLED,
                 "id = ? AND status = 'cancellation_pending' AND end_at > ?");
     }
 
-    private boolean resolveManagerRequest(EmployeeSession session, String bookingId,
-                                          Booking.Status status, String eligibleRequest) {
+    boolean cancelConfirmedBooking(EmployeeSession session, String bookingId) {
+        return updateManagerBookingStatus(session, bookingId, Booking.Status.CANCELLED,
+                "id = ? AND status = 'confirmed' AND end_at > ?");
+    }
+
+    private boolean updateManagerBookingStatus(EmployeeSession session, String bookingId,
+            Booking.Status status, String eligibleBooking) {
         requireManager(session);
         SQLiteDatabase db = databaseHelper.getWritableDatabase();
         db.beginTransaction();
@@ -345,7 +350,7 @@ final class SQLiteBookingStore {
             requireManager(session);
             ContentValues values = new ContentValues();
             values.put("status", status.storageCode);
-            int updated = db.update("bookings", values, eligibleRequest,
+            int updated = db.update("bookings", values, eligibleBooking,
                     new String[] {bookingId, Long.toString(System.currentTimeMillis())});
             db.setTransactionSuccessful();
             return updated == 1;

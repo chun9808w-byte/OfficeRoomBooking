@@ -57,10 +57,11 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
             Insets padding = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
-            return insets;
+            return WindowInsetsCompat.CONSUMED;
         });
         MaterialToolbar toolbar = findViewById(R.id.managerRoomStatusToolbar);
         toolbar.setNavigationOnClickListener(view -> finish());
+        ManagerNavigation.bind(this, R.id.navManagerRoomStatus);
 
         BookingApplication app = (BookingApplication) getApplication();
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());

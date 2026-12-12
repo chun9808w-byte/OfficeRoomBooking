@@ -49,6 +49,16 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/managerReservationNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+
+                <TextView
                     android:id="@+id/managerReservationsFeedback"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -74,4 +84,6 @@
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/view_manager_navigation" />
 </LinearLayout>

@@ -125,4 +125,6 @@
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/view_manager_navigation" />
 </LinearLayout>

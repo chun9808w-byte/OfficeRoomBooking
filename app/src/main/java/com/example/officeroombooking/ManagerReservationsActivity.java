@@ -3,6 +3,7 @@ package com.example.officeroombooking;
 import android.content.res.ColorStateList;
 import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -15,7 +16,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -28,8 +31,11 @@ public class ManagerReservationsActivity extends AppCompatActivity {
     private Executor bookingExecutor;
     private LinearLayout reservationList;
     private TextView feedback;
+    private TextView notice;
     private MaterialButton retry;
+    private BottomNavigationView navigation;
     private int loadVersion;
+    private boolean cancelling;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,7 +52,7 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             Insets padding = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
-            return insets;
+            return WindowInsetsCompat.CONSUMED;
         });
         MaterialToolbar toolbar = findViewById(R.id.managerReservationsToolbar);
         toolbar.setNavigationOnClickListener(view -> finish());
@@ -56,15 +62,28 @@ public class ManagerReservationsActivity extends AppCompatActivity {
         bookingExecutor = app.getBookingExecutor();
         reservationList = findViewById(R.id.managerReservationList);
         feedback = findViewById(R.id.managerReservationsFeedback);
+        notice = findViewById(R.id.managerReservationNotice);
+        if (savedInstanceState != null) {
+            showNotice(savedInstanceState.getCharSequence("cancellationNotice"));
+        }
         retry = findViewById(R.id.btnManagerReservationsRetry);
         retry.setOnClickListener(view -> loadReservations());
+        navigation = ManagerNavigation.bind(this, R.id.navManagerReservations);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (reservationList != null) {
+        if (reservationList != null && !cancelling) {
             loadReservations();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (notice != null) {
+            state.putCharSequence("cancellationNotice", notice.getText());
         }
     }
 
@@ -111,7 +130,11 @@ public class ManagerReservationsActivity extends AppCompatActivity {
     }
 
     private boolean canShowResult(int version) {
-        if (version != loadVersion || isFinishing() || isDestroyed()) {
+        return version == loadVersion && canUseScreen();
+    }
+
+    private boolean canUseScreen() {
+        if (isFinishing() || isDestroyed()) {
             return false;
         }
         if (!session.isManagerSignedIn()) {
@@ -143,15 +166,79 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             }
             String time = getString(R.string.room_time_range,
                     RoomSelection.formatTime(booking.startMinutes), RoomSelection.formatTime(booking.endMinutes));
-            ((TextView) card.findViewById(R.id.bookingCardPeriod)).setText(getString(
-                    R.string.booking_card_metadata, RoomSelection.formatDate(booking.dateMillis), time));
+            String period = getString(
+                    R.string.booking_card_metadata, RoomSelection.formatDate(booking.dateMillis), time);
+            ((TextView) card.findViewById(R.id.bookingCardPeriod)).setText(period);
             ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources().getQuantityString(
                     R.plurals.attendee_count, booking.attendees, booking.attendees));
             TextView owner = card.findViewById(R.id.bookingCardReason);
             owner.setText(getString(R.string.manager_reservations_owner, booking.ownerId));
             owner.setVisibility(View.VISIBLE);
-            card.findViewById(R.id.btnBookingAction).setVisibility(View.GONE);
+            MaterialButton action = card.findViewById(R.id.btnBookingAction);
+            if (booking.status == Booking.Status.CONFIRMED) {
+                action.setText(R.string.cancel_booking_title);
+                action.setContentDescription(getString(R.string.manager_reservation_cancel_description, booking.title));
+                action.setOnClickListener(view -> confirmCancellation(booking, period));
+            } else {
+                action.setVisibility(View.GONE);
+            }
             reservationList.addView(card);
         }
+    }
+
+    private void confirmCancellation(Booking booking, String period) {
+        if (cancelling || !canUseScreen()) {
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.cancel_booking_title)
+                .setMessage(getString(R.string.manager_reservation_cancel_confirmation,
+                        booking.title, booking.roomName, period))
+                .setNegativeButton(R.string.manager_reservation_keep_booking, null)
+                .setPositiveButton(R.string.cancel_booking_title,
+                        (dialog, which) -> cancelBooking(booking))
+                .show();
+    }
+
+    private void cancelBooking(Booking booking) {
+        if (cancelling || !canUseScreen()) {
+            return;
+        }
+        cancelling = true;
+        loadVersion++;
+        navigation.getMenu().setGroupEnabled(0, false);
+        showNotice(null);
+        reservationList.removeAllViews();
+        retry.setVisibility(View.GONE);
+        feedback.setText(R.string.manager_reservation_cancelling);
+
+        bookingExecutor.execute(() -> {
+            try {
+                boolean updated = store.cancelConfirmedBooking(session, booking.id);
+                String message = updated
+                        ? getString(R.string.manager_reservation_cancelled, booking.title)
+                        : getString(R.string.cancellation_unavailable);
+                runOnUiThread(() -> finishCancellation(message));
+            } catch (SecurityException denied) {
+                runOnUiThread(this::finish);
+            } catch (SQLiteException error) {
+                Log.w(TAG, "Could not cancel confirmed reservation", error);
+                runOnUiThread(() -> finishCancellation(getString(R.string.manager_reservation_cancellation_error)));
+            }
+        });
+    }
+
+    private void finishCancellation(String message) {
+        cancelling = false;
+        if (canUseScreen()) {
+            navigation.getMenu().setGroupEnabled(0, true);
+            showNotice(message);
+            loadReservations();
+        }
+    }
+
+    private void showNotice(CharSequence message) {
+        notice.setText(message);
+        notice.setVisibility(TextUtils.isEmpty(message) ? View.GONE : View.VISIBLE);
     }
 }

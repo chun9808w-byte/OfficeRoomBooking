@@ -7,6 +7,7 @@
     <string name="manager_sign_in_action">Sign in</string>
     <string name="manager_demo_credentials_error">Check the demo username and access code.</string>
     <string name="manager_review_title">Manager review</string>
+    <string name="manager_review_tab">Review</string>
     <string name="manager_requests_heading">Requests to review</string>
     <string name="manager_demo_badge">Offline demo · fictional records</string>
     <string name="manager_loading_requests">Loading requests for review…</string>

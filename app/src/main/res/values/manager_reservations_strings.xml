@@ -5,6 +5,12 @@
     <string name="manager_reservations_empty">No active room reservations.</string>
     <string name="manager_reservations_load_error">Couldn’t load reservations. Try again.</string>
     <string name="manager_reservations_owner">Booked for %1$s</string>
+    <string name="manager_reservation_cancel_description">Cancel booking for %1$s</string>
+    <string name="manager_reservation_cancel_confirmation">%1$s\n%2$s\n%3$s\n\nCancel this booking and release the room?</string>
+    <string name="manager_reservation_keep_booking">Keep booking</string>
+    <string name="manager_reservation_cancelling">Cancelling booking…</string>
+    <string name="manager_reservation_cancelled">Cancelled “%1$s”. The room was released.</string>
+    <string name="manager_reservation_cancellation_error">Couldn’t cancel the booking. Try again.</string>
     <plurals name="manager_reservations_count">
         <item quantity="one">%d active reservation</item>
         <item quantity="other">%d active reservations</item>

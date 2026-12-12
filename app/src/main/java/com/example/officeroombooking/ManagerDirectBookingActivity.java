@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.Calendar;
 import java.util.UUID;
@@ -49,6 +50,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
     private Button endButton;
     private Button submit;
     private TextView feedback;
+    private BottomNavigationView navigation;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -61,11 +63,13 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_manager_direct_booking);
+        navigation = ManagerNavigation.bind(this, R.id.navManagerNewBooking);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.managerDirectPage), (view, insets) -> {
             Insets padding = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
-            return insets;
+            navigation.setVisibility(insets.isVisible(WindowInsetsCompat.Type.ime()) ? View.GONE : View.VISIBLE);
+            return WindowInsetsCompat.CONSUMED;
         });
 
         BookingApplication app = (BookingApplication) getApplication();
@@ -258,6 +262,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
 
     private void setSaving(boolean busy) {
         saving = busy;
+        navigation.getMenu().setGroupEnabled(0, !busy);
         View[] inputs = {recipient, room, title, attendees, dateButton, startButton, endButton, submit};
         for (View input : inputs) {
             input.setEnabled(!busy && !saved);
