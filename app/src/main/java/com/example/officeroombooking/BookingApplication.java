@@ -12,6 +12,9 @@ public class BookingApplication extends Application {
 
     private final Executor bookingExecutor = Executors.newSingleThreadExecutor();
 
+    final Executor apiExecutor = Executors.newSingleThreadExecutor();
+    final CourseworkApi api = new CourseworkApi();
+    volatile Account account;
     private BookingDatabaseHelper databaseHelper;
 
     @Override

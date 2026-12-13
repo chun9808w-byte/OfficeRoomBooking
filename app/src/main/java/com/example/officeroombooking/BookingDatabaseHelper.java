@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 public class BookingDatabaseHelper extends SQLiteOpenHelper {
 
-    private static final String DATABASE_NAME = "office_bookings.db";
+    private static final String DATABASE_NAME = "office_accounts_" + BuildConfig.STUDENT_ID + ".db";
     private static final int DATABASE_VERSION = 1;
 
     public BookingDatabaseHelper(Context context) {

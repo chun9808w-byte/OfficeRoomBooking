@@ -37,7 +37,9 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
     private int startMinutes = 9 * 60;
     private int endMinutes = 10 * 60;
     private String bookingId = UUID.randomUUID().toString();
-    private SQLiteBookingStore.ManagerRecipient submittedRecipient;
+    private String submittedRecipient;
+    private EditText employeeUsername;
+    private ApiTask lookup;
     private boolean saving;
     private boolean saved;
 
@@ -83,6 +85,10 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
         executor = app.getBookingExecutor();
         recipient = findViewById(R.id.managerDirectRecipient);
+        employeeUsername = findViewById(R.id.managerEmployeeUsername);
+        recipient.setOnCheckedChangeListener((group, checked) ->
+                findViewById(R.id.employeeUsernameContainer).setVisibility(
+                        checked == R.id.managerDirectEmployee ? View.VISIBLE : View.GONE));
         room = findViewById(R.id.managerDirectRoom);
         title = findViewById(R.id.managerDirectTitle);
         attendees = findViewById(R.id.managerDirectAttendees);
@@ -108,7 +114,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
             bookingId = state.getString("bookingId", bookingId);
             String previousRecipient = state.getString("submittedRecipient");
             if (previousRecipient != null) {
-                submittedRecipient = SQLiteBookingStore.ManagerRecipient.valueOf(previousRecipient);
+                submittedRecipient = previousRecipient;
                 restoreReceipt();
             }
         }
@@ -118,6 +124,19 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         startButton.setOnClickListener(view -> chooseTime(true));
         endButton.setOnClickListener(view -> chooseTime(false));
         submit.setOnClickListener(view -> save());
+        lookup = new androidx.lifecycle.ViewModelProvider(this).get(ApiTask.class);
+        if (lookup.busy) setSaving(true);
+        lookup.result.observe(this, result -> {
+            if (result == null) return;
+            lookup.consumed();
+            if (!session.isManagerSignedIn()) {
+                finish();
+            } else if (result.error != 0) {
+                showResult(null, result.error);
+            } else {
+                saveFor(result.account);
+            }
+        });
     }
 
     @Override
@@ -173,7 +192,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         state.putInt("end", endMinutes);
         state.putString("bookingId", bookingId);
         if (submittedRecipient != null) {
-            state.putString("submittedRecipient", submittedRecipient.name());
+            state.putString("submittedRecipient", submittedRecipient);
         }
     }
 
@@ -249,13 +268,29 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
             attendees.requestFocus();
             return;
         }
-        RoomSelection selection = new RoomSelection(selectedRoom, date.getTimeInMillis(),
-                startMinutes, endMinutes, people);
-        SQLiteBookingStore.ManagerRecipient selectedRecipient =
-                recipient.getCheckedRadioButtonId() == R.id.managerDirectSelf
-                ? SQLiteBookingStore.ManagerRecipient.SELF : SQLiteBookingStore.ManagerRecipient.EMPLOYEE;
+        BookingApplication app = (BookingApplication) getApplication();
         WindowCompat.getInsetsController(getWindow(), submit).hide(WindowInsetsCompat.Type.ime());
-        submittedRecipient = selectedRecipient;
+        if (recipient.getCheckedRadioButtonId() == R.id.managerDirectEmployee) {
+            String name = employeeUsername.getText().toString().trim();
+            if (!Account.validUsername(name)) {
+                employeeUsername.setError(getString(R.string.api_username_invalid));
+                employeeUsername.requestFocus();
+                return;
+            }
+            setSaving(true);
+            feedback.setText(R.string.api_busy);
+            feedback.setVisibility(View.VISIBLE);
+            lookup.start(app, R.id.managerDirectEmployee, () -> app.api.employeeForBooking(name));
+        } else {
+            saveFor(app.account);
+        }
+    }
+
+    private void saveFor(Account selectedRecipient) {
+        RoomSelection selection = new RoomSelection(Room.CATALOGUE[roomIndex], date.getTimeInMillis(),
+                startMinutes, endMinutes, attendeeCount());
+        String bookingTitle = title.getText().toString().trim();
+        submittedRecipient = selectedRecipient.ownerId;
         feedback.setVisibility(View.GONE);
         setSaving(true);
         executor.execute(() -> {
@@ -287,7 +322,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         setSaving(true);
         executor.execute(() -> {
             try {
-                showResult(store.findForOwner(bookingId, submittedRecipient.ownerId), 0);
+                showResult(store.findForOwner(bookingId, submittedRecipient), 0);
             } catch (SQLiteException error) {
                 Log.e(TAG, "Could not reload booking", error);
                 showResult(null, R.string.manager_direct_save_failed);
@@ -306,12 +341,13 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
             }
             saved = booking != null;
             if (saved) {
-                int who = submittedRecipient == SQLiteBookingStore.ManagerRecipient.SELF
-                        ? R.string.manager_direct_for_you : R.string.manager_direct_for_employee;
+                String who = session.ownerId().equals(submittedRecipient)
+                        ? getString(R.string.manager_direct_for_you)
+                        : getString(R.string.manager_direct_for_employee, Account.displayOwner(submittedRecipient));
                 String count = getResources().getQuantityString(R.plurals.attendee_count,
                         booking.attendees, booking.attendees);
                 ((TextView) findViewById(R.id.managerDirectConfirmation)).setText(
-                        getString(R.string.manager_direct_receipt, booking.title, getString(who), count));
+                        getString(R.string.manager_direct_receipt, booking.title, who, count));
                 showReceipt(true);
             } else {
                 submittedRecipient = null;
@@ -332,6 +368,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         bookingId = UUID.randomUUID().toString();
         title.setText("");
         attendees.setText("");
+        employeeUsername.setText("");
         recipient.check(R.id.managerDirectSelf);
         showReceipt(false);
         setSaving(false);
@@ -357,7 +394,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         navigation.getMenu().setGroupEnabled(0, !busy);
         submit.setText(busy ? R.string.manager_direct_checking : R.string.manager_direct_submit);
         View[] inputs = {findViewById(R.id.managerDirectSelf), findViewById(R.id.managerDirectEmployee),
-                room, title, attendees, dateButton, startButton, endButton, submit};
+                room, employeeUsername, title, attendees, dateButton, startButton, endButton, submit};
         for (View input : inputs) {
             input.setEnabled(!busy && !saved);
         }

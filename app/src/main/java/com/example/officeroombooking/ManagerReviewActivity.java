@@ -83,6 +83,8 @@ public class ManagerReviewActivity extends AppCompatActivity {
         requestList = findViewById(R.id.managerRequestList);
         feedback = findViewById(R.id.managerReviewFeedback);
         emptyCard = findViewById(R.id.managerEmptyCard);
+        ((TextView) findViewById(R.id.managerAccount)).setText(
+                getString(R.string.api_manager, app.account.username));
         showRooms();
         navigation = ManagerNavigation.bind(this, R.id.navManagerReview);
         signOut = findViewById(R.id.btnManagerSignOut);
@@ -180,8 +182,7 @@ public class ManagerReviewActivity extends AppCompatActivity {
                     R.plurals.attendee_count, request.attendees, request.attendees));
             TextView details = card.findViewById(R.id.bookingCardReason);
             String owner = getString(R.string.manager_request_owner,
-                    SQLiteBookingStore.DEMO_OWNER_ID.equals(request.ownerId)
-                            ? getString(R.string.manager_direct_employee) : request.ownerId);
+                    Account.displayOwner(request.ownerId));
             if (cancellation && !request.cancellationReason.isEmpty()) {
                 details.setText(getString(R.string.manager_request_details, owner,
                         getString(R.string.cancellation_reason_summary, request.cancellationReason)));

@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
 }
 
+val localSettings = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val studentId = providers.gradleProperty("coursework.studentId")
+    .orElse(localSettings.getProperty("coursework.studentId", "")).get()
+require(studentId.matches(Regex("[a-zA-Z0-9_-]*"))) { "Invalid coursework.studentId" }
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.example.officeroombooking"
     compileSdk {
         version = release(37)
@@ -14,6 +25,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "STUDENT_ID", "\"$studentId\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

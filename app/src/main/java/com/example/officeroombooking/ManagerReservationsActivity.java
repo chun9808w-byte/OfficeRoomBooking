@@ -131,7 +131,7 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             try {
                 List<Booking> bookings = store.listReservationsForManager(session);
                 if (mine) {
-                    bookings.removeIf(booking -> !SQLiteBookingStore.ManagerRecipient.SELF.ownerId
+                    bookings.removeIf(booking -> !session.ownerId()
                             .equals(booking.ownerId));
                 }
                 runOnUiThread(() -> {
@@ -211,10 +211,10 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             TextView owner = card.findViewById(R.id.bookingCardReason);
             if (!mine) {
                 String recipient = booking.ownerId;
-                if (SQLiteBookingStore.ManagerRecipient.SELF.ownerId.equals(recipient)) {
+                if (session.ownerId().equals(recipient)) {
                     recipient = getString(R.string.manager_owner_self);
-                } else if (SQLiteBookingStore.DEMO_OWNER_ID.equals(recipient)) {
-                    recipient = getString(R.string.manager_direct_employee);
+                } else {
+                    recipient = Account.displayOwner(recipient);
                 }
                 owner.setText(getString(R.string.manager_reservations_owner, recipient));
                 owner.setVisibility(View.VISIBLE);

@@ -35,10 +35,10 @@ import java.util.concurrent.Executor;
 public class BookingRequestActivity extends AppCompatActivity {
     static final int RESULT_SHOW_BOOKINGS = RESULT_FIRST_USER;
     private static final String TAG = "BookingRequest";
-    private static final String DEMO_OWNER_ID = "demo-employee";
 
     private RoomSelection selection;
     private SQLiteBookingStore store;
+    private String ownerId;
     private Executor bookingExecutor;
     private Button submitButton;
     private boolean storageBusy;
@@ -74,6 +74,7 @@ public class BookingRequestActivity extends AppCompatActivity {
         });
 
         BookingApplication app = (BookingApplication) getApplication();
+        ownerId = app.account.ownerId;
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
         bookingExecutor = app.getBookingExecutor();
         requestId = savedInstanceState == null ? null : savedInstanceState.getString("requestId");
@@ -136,7 +137,7 @@ public class BookingRequestActivity extends AppCompatActivity {
         setStorageBusy(true);
         bookingExecutor.execute(() -> {
             try {
-                Booking saved = store.findForOwner(requestId, DEMO_OWNER_ID);
+                Booking saved = store.findForOwner(requestId, ownerId);
                 finishStorageWork(() -> {
                     if (saved != null) {
                         showConfirmation(saved, false);
@@ -170,7 +171,7 @@ public class BookingRequestActivity extends AppCompatActivity {
         setStorageBusy(true);
         bookingExecutor.execute(() -> {
             try {
-                Booking saved = store.submitPending(request, DEMO_OWNER_ID);
+                Booking saved = store.submitPending(request, ownerId);
                 finishStorageWork(() -> showConfirmation(saved, true));
             } catch (SQLiteBookingStore.ConflictException conflict) {
                 finishStorageWork(() -> showConflict(conflict.roomUnavailable));

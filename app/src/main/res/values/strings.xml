@@ -67,7 +67,6 @@
     <string name="bookings_empty_history">No booking history yet</string>
     <string name="bookings_empty_history_info">Past bookings and resolved requests will appear here.</string>
     <string name="bookings_loading">Loading your bookings…</string>
-    <string name="booking_demo_account_label">Demo record</string>
     <string name="booking_expired">Expired</string>
     <string name="booking_completed">Completed</string>
     <string name="booking_rejected">Rejected</string>
@@ -110,9 +109,6 @@
     </string-array>
     <string name="nav_rooms">Rooms</string>
     <string name="employee_profile">Profile</string>
-    <string name="demo_employee_name">Demo Employee</string>
-    <string name="employee_account">Employee account</string>
-    <string name="demo_employee_email" translatable="false">employee@example.com</string>
     <string name="employee_sign_out">Sign out</string>
     <string name="invalid_time_title">Check your booking time</string>
     <string name="invalid_time_message">End time must be after start time.</string>

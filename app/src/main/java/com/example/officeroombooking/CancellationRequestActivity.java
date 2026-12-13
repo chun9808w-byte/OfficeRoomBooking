@@ -26,6 +26,7 @@ public class CancellationRequestActivity extends AppCompatActivity {
     private static final String BOOKING_ID = "bookingId";
 
     private SQLiteBookingStore store;
+    private String ownerId;
     private Executor bookingExecutor;
     private Button submitButton;
 
@@ -54,6 +55,7 @@ public class CancellationRequestActivity extends AppCompatActivity {
         findViewById(R.id.btnBackToBookings).setOnClickListener(view -> finish());
 
         BookingApplication app = (BookingApplication) getApplication();
+        ownerId = app.account.ownerId;
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
         bookingExecutor = app.getBookingExecutor();
         submitButton = findViewById(R.id.btnSubmitCancellation);
@@ -69,7 +71,7 @@ public class CancellationRequestActivity extends AppCompatActivity {
     private void loadBooking(String bookingId) {
         bookingExecutor.execute(() -> {
             try {
-                Booking booking = store.findCancellableForOwner(bookingId, SQLiteBookingStore.DEMO_OWNER_ID);
+                Booking booking = store.findCancellableForOwner(bookingId, ownerId);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
@@ -115,7 +117,7 @@ public class CancellationRequestActivity extends AppCompatActivity {
         submitButton.setEnabled(false);
         bookingExecutor.execute(() -> {
             try {
-                boolean updated = store.requestCancellation(bookingId, SQLiteBookingStore.DEMO_OWNER_ID, reason);
+                boolean updated = store.requestCancellation(bookingId, ownerId, reason);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;

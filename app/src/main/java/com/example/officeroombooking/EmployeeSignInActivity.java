@@ -2,106 +2,98 @@ package com.example.officeroombooking;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
-import android.view.View;
-import android.widget.LinearLayout;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 
-import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.view.ContextThemeWrapper;
-import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
+public class EmployeeSignInActivity extends AccountScreen {
+    private EditText username;
+    private EditText password;
 
-public class EmployeeSignInActivity extends AppCompatActivity {
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EmployeeSession session = new EmployeeSession(this);
-        if (session.isManagerSignedIn()) {
-            openHome(ManagerReviewActivity.class);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setup(R.layout.activity_employee_sign_in, R.id.employeeSignInPage);
+        if (app.account != null) {
+            openHome();
             return;
         }
-
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_employee_sign_in);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.employeeSignInPage), (view, insets) -> {
-            Insets safeArea = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom);
-            return insets;
-        });
         ViewCompat.setAccessibilityHeading(findViewById(R.id.employeeSignInTitle), true);
-        findViewById(R.id.btnEmployeeSignIn).setOnClickListener(button -> {
-            button.setEnabled(false);
-            session.signIn();
-            openHome(MainActivity.class);
+        username = findViewById(R.id.loginUsername);
+        password = findViewById(R.id.loginPassword);
+        password.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        password.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_DONE) return false;
+            signIn();
+            return true;
         });
+        findViewById(R.id.btnEmployeeSignIn).setOnClickListener(v -> signIn());
+        findViewById(R.id.createEmployee).setOnClickListener(v -> {
+            password.setText("");
+            startActivity(new Intent(this, AccountEditorActivity.class));
+        });
+        findViewById(R.id.checkConnection).setOnClickListener(v -> {
+            password.setText("");
+            CourseworkApi service = app.api;
+            runTask(R.id.checkConnection, () -> {
+                service.checkConnection();
+                return null;
+            });
+        });
+        observeTask();
+    }
 
-        View manager = findViewById(R.id.btnManagerDemoSignIn);
-        if (session.isManagerDemoAvailable()) {
-            manager.setVisibility(View.VISIBLE);
-            manager.setOnClickListener(view -> showManagerSignIn(session));
+    private void signIn() {
+        if (task.busy) return;
+        String name = username.getText().toString().trim();
+        String secret = password.getText().toString();
+        if (!Account.validUsername(name)) {
+            username.setError(getString(R.string.api_username_invalid));
+            username.requestFocus();
+            return;
+        }
+        if (secret.isEmpty()) {
+            password.setError(getString(R.string.api_enter_password));
+            password.requestFocus();
+            return;
+        }
+        password.setText("");
+        WindowCompat.getInsetsController(getWindow(), username).hide(WindowInsetsCompat.Type.ime());
+        CourseworkApi service = app.api;
+        runTask(R.id.btnEmployeeSignIn, () -> service.authenticate(name, secret));
+    }
+
+    @Override void setBusy(boolean busy) {
+        username.setEnabled(!busy);
+        password.setEnabled(!busy);
+        findViewById(R.id.btnEmployeeSignIn).setEnabled(!busy);
+        findViewById(R.id.createEmployee).setEnabled(!busy);
+        findViewById(R.id.checkConnection).setEnabled(!busy);
+        if (busy) feedback(R.string.api_busy, false);
+    }
+
+    @Override void success(ApiTask.Result result) {
+        if (result.action == R.id.checkConnection) {
+            feedback(R.string.api_connected, false);
+        } else {
+            app.account = result.account;
+            openHome();
         }
     }
 
-    private void showManagerSignIn(EmployeeSession session) {
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(
-                new ContextThemeWrapper(this, R.style.Theme_OfficeRoomBooking_Manager));
-        LinearLayout fields = new LinearLayout(builder.getContext());
-        fields.setOrientation(LinearLayout.VERTICAL);
-        int spacing = Math.round(24 * getResources().getDisplayMetrics().density);
-        fields.setPadding(spacing, spacing / 2, spacing, 0);
-        TextInputEditText username = addInput(fields, R.string.manager_demo_username,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        TextInputEditText code = addInput(fields, R.string.manager_demo_code,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        TextInputLayout codeLayout = (TextInputLayout) fields.getChildAt(1);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.manager_demo_sign_in)
-                .setMessage(R.string.manager_demo_sign_in_info)
-                .setView(fields)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.manager_sign_in_action, null)
-                .create();
-        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(button -> {
-                    String enteredUser = String.valueOf(username.getText());
-                    String enteredCode = String.valueOf(code.getText());
-                    if (!session.signInAsDemoManager(enteredUser, enteredCode)) {
-                        codeLayout.setError(getString(R.string.manager_demo_credentials_error));
-                        return;
-                    }
-                    dialog.dismiss();
-                    openHome(ManagerReviewActivity.class);
-                }));
-        dialog.show();
-    }
-
-    private TextInputEditText addInput(LinearLayout parent, int hint, int inputType) {
-        TextInputLayout container = new TextInputLayout(parent.getContext());
-        container.setHint(getString(hint));
-        TextInputEditText input = new TextInputEditText(container.getContext());
-        input.setSingleLine(true);
-        input.setInputType(inputType);
-        input.setSaveEnabled(false);
-        container.addView(input, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        parent.addView(container, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return input;
-    }
-
-    private void openHome(Class<?> destination) {
-        Intent intent = new Intent(this, destination);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+    private void openHome() {
+        EmployeeSession session = new EmployeeSession(this);
+        if (!session.isSignedIn() && !session.isManagerSignedIn()) {
+            session.signOut();
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
+        startActivity(new Intent(this, session.isManagerSignedIn()
+                ? ManagerReviewActivity.class : MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         finish();
     }
 }

@@ -30,6 +30,10 @@ public class RoomDetailsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!new EmployeeSession(this).isSignedIn()) {
+            EmployeeNavigation.openSignIn(this);
+            return;
+        }
         RoomSelection selection = RoomSelection.fromIntent(getIntent());
         if (selection == null) {
             finish();

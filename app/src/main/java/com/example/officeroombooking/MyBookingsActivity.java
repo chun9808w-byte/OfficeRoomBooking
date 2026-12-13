@@ -28,6 +28,7 @@ public class MyBookingsActivity extends AppCompatActivity {
     private static final int HISTORY_TAB = 1;
 
     private SQLiteBookingStore store;
+    private String ownerId;
     private Executor bookingExecutor;
     private int loadVersion;
     private boolean withdrawing;
@@ -61,6 +62,7 @@ public class MyBookingsActivity extends AppCompatActivity {
         EmployeeNavigation.bind(this, R.id.myBookingsPage, R.id.navMyBookings);
 
         BookingApplication app = (BookingApplication) getApplication();
+        ownerId = app.account.ownerId;
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
         bookingExecutor = app.getBookingExecutor();
         bookingList = findViewById(R.id.myBookingList);
@@ -114,7 +116,7 @@ public class MyBookingsActivity extends AppCompatActivity {
         showEmptyState(R.string.bookings_loading, 0);
         bookingExecutor.execute(() -> {
             try {
-                List<Booking> bookings = store.listForOwner(SQLiteBookingStore.DEMO_OWNER_ID, history);
+                List<Booking> bookings = store.listForOwner(ownerId, history);
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed() && version == loadVersion) {
                         showBookings(bookings, history);
@@ -164,10 +166,7 @@ public class MyBookingsActivity extends AppCompatActivity {
                 R.string.booking_card_metadata, RoomSelection.formatDate(booking.dateMillis), time));
         ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources()
                 .getQuantityString(R.plurals.attendee_count, booking.attendees, booking.attendees));
-        TextView demoLabel = card.findViewById(R.id.bookingDemoLabel);
-        demoLabel.setText(R.string.booking_demo_account_label);
-        demoLabel.setVisibility(SQLiteBookingStore.DEMO_OWNER_ID.equals(booking.ownerId)
-                ? View.VISIBLE : View.GONE);
+        card.findViewById(R.id.bookingDemoLabel).setVisibility(View.GONE);
         bindBookingStatus(card, booking, history);
         bookingList.addView(card);
     }
@@ -234,7 +233,7 @@ public class MyBookingsActivity extends AppCompatActivity {
         withdrawing = true;
         bookingExecutor.execute(() -> {
             try {
-                boolean updated = store.withdrawPending(bookingId, SQLiteBookingStore.DEMO_OWNER_ID);
+                boolean updated = store.withdrawPending(bookingId, ownerId);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;

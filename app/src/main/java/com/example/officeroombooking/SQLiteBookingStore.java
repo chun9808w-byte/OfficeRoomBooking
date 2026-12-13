@@ -14,18 +14,6 @@ import java.util.TimeZone;
 
 final class SQLiteBookingStore {
 
-    static final String DEMO_OWNER_ID = "demo-employee";
-
-    enum ManagerRecipient {
-        SELF("demo-manager"),
-        EMPLOYEE(DEMO_OWNER_ID);
-
-        final String ownerId;
-
-        ManagerRecipient(String ownerId) {
-            this.ownerId = ownerId;
-        }
-    }
 
     private static final String BOOKING_COLUMNS =
             "id, room_name, title, start_at, end_at, attendees, status, cancellation_reason, "
@@ -194,9 +182,12 @@ final class SQLiteBookingStore {
     }
 
     // Checks availability and saves the confirmed reservation in one write transaction.
-    Booking createManagerBooking(EmployeeSession session, String id, ManagerRecipient recipient,
+    Booking createManagerBooking(EmployeeSession session, String id, Account recipient,
                                  String title, RoomSelection selection) {
         requireManager(session);
+        if (!session.ownerId().equals(recipient.ownerId) && !"employee".equals(recipient.role)) {
+            throw new SecurityException("Invalid booking recipient");
+        }
         if (title.trim().isEmpty() || selection.attendees < 1 || selection.attendees > selection.room.capacity) {
             throw new IllegalArgumentException("Enter a title and a valid attendee count.");
         }
@@ -361,7 +352,7 @@ final class SQLiteBookingStore {
 
     private static void requireManager(EmployeeSession session) {
         if (!session.isManagerSignedIn()) {
-            throw new SecurityException("Manager demo access required.");
+            throw new SecurityException("Manager access required.");
         }
     }
 

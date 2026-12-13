@@ -61,7 +61,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/manager_home_demo"
+                    android:id="@+id/managerAccount"
                     android:textColor="#E0E9FF"
                     android:textSize="14sp" />
             </LinearLayout>

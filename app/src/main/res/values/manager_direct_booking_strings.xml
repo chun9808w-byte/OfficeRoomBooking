@@ -3,7 +3,7 @@
     <string name="manager_direct_new">New booking</string>
     <string name="manager_direct_recipient">Booking for</string>
     <string name="manager_direct_self">Myself</string>
-    <string name="manager_direct_employee">Demo Employee</string>
+    <string name="manager_direct_employee">Employee</string>
     <string name="manager_direct_room">Choose a room</string>
     <string name="manager_direct_change_room">Change room</string>
     <string name="manager_direct_room_capacity">%1$s (%2$s)</string>
@@ -17,7 +17,7 @@
     <string name="manager_direct_save_failed">Could not save the booking. Please try again.</string>
     <string name="manager_direct_confirmed">Booking confirmed</string>
     <string name="manager_direct_for_you">Booked for you</string>
-    <string name="manager_direct_for_employee">Booked for Demo Employee</string>
+    <string name="manager_direct_for_employee">Booked for %1$s</string>
     <string name="manager_direct_receipt">%1$s\n%2$s · %3$s</string>
     <string name="manager_direct_view_bookings">View reservations</string>
     <string name="manager_direct_another">Make another booking</string>
