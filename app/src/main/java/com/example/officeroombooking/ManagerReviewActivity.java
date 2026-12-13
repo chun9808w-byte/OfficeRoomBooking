@@ -28,16 +28,17 @@ public class ManagerReviewActivity extends AppCompatActivity {
     private Executor bookingExecutor;
     private LinearLayout requestList;
     private TextView feedback;
+    private View emptyCard;
     private MaterialButton signOut;
     private BottomNavigationView navigation;
     private boolean savingDecision;
     private int loadVersion;
 
     private enum Decision {
-        APPROVE_BOOKING(R.string.manager_approve_request, R.string.manager_approve_description,
+        APPROVE_BOOKING(R.string.manager_approve_action, R.string.manager_approve_description,
                 R.string.manager_approve_confirmation, R.string.manager_approve_action,
                 R.string.manager_checking_approval),
-        REJECT_BOOKING(R.string.manager_reject_request, R.string.manager_reject_description,
+        REJECT_BOOKING(R.string.manager_reject_action, R.string.manager_reject_description,
                 R.string.manager_reject_confirmation, R.string.manager_reject_action,
                 R.string.manager_saving_decision),
         APPROVE_CANCELLATION(R.string.manager_approve_cancellation, R.string.manager_cancel_description,
@@ -81,12 +82,37 @@ public class ManagerReviewActivity extends AppCompatActivity {
         bookingExecutor = app.getBookingExecutor();
         requestList = findViewById(R.id.managerRequestList);
         feedback = findViewById(R.id.managerReviewFeedback);
+        emptyCard = findViewById(R.id.managerEmptyCard);
+        showRooms();
         navigation = ManagerNavigation.bind(this, R.id.navManagerReview);
         signOut = findViewById(R.id.btnManagerSignOut);
         signOut.setOnClickListener(view -> {
             session.signOut();
             EmployeeNavigation.openSignIn(this);
         });
+    }
+
+    private void showRooms() {
+        LinearLayout rooms = findViewById(R.id.roomPreviewList);
+        float density = getResources().getDisplayMetrics().density;
+        int width = Math.min(276, getResources().getConfiguration().screenWidthDp - 58);
+        for (int i = 0; i < Room.CATALOGUE.length; i++) {
+            Room room = Room.CATALOGUE[i];
+            int index = i;
+            View card = RoomCards.create(getLayoutInflater(), R.layout.item_room_preview, rooms,
+                    room, () -> {
+                        if (!savingDecision && canShowManagerReview()) {
+                            ManagerNavigation.bookRoom(this, index);
+                        }
+                    });
+            card.getLayoutParams().width = Math.round(width * density);
+            ((TextView) card.findViewById(R.id.roomPreviewAction)).setText(R.string.manager_choose_room);
+            String capacity = getResources().getQuantityString(
+                    R.plurals.attendee_count, room.capacity, room.capacity);
+            card.setContentDescription(getString(R.string.manager_room_choice_description,
+                    room.name, capacity, room.facilities));
+            rooms.addView(card);
+        }
     }
 
     @Override
@@ -104,8 +130,10 @@ public class ManagerReviewActivity extends AppCompatActivity {
 
     private void loadRequests(String notice) {
         int version = ++loadVersion;
-        requestList.removeAllViews();
-        feedback.setText(notice == null ? getString(R.string.manager_loading_requests) : notice);
+        if (notice != null || (requestList.getChildCount() == 0 && emptyCard.getVisibility() != View.VISIBLE)) {
+            feedback.setText(notice == null ? getString(R.string.manager_loading_requests) : notice);
+            feedback.setVisibility(View.VISIBLE);
+        }
         bookingExecutor.execute(() -> {
             try {
                 List<Booking> requests = store.listActionableForManager(session);
@@ -128,11 +156,12 @@ public class ManagerReviewActivity extends AppCompatActivity {
     }
 
     private void renderRequests(List<Booking> requests, String notice) {
+        requestList.removeAllViews();
+        emptyCard.setVisibility(requests.isEmpty() ? View.VISIBLE : View.GONE);
+        feedback.setVisibility(notice == null && requests.isEmpty() ? View.GONE : View.VISIBLE);
         if (notice != null) {
             feedback.setText(notice);
-        } else if (requests.isEmpty()) {
-            feedback.setText(R.string.manager_no_pending_requests);
-        } else {
+        } else if (!requests.isEmpty()) {
             feedback.setText(getResources().getQuantityString(
                     R.plurals.manager_pending_count, requests.size(), requests.size()));
         }
@@ -150,10 +179,12 @@ public class ManagerReviewActivity extends AppCompatActivity {
             ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources().getQuantityString(
                     R.plurals.attendee_count, request.attendees, request.attendees));
             TextView details = card.findViewById(R.id.bookingCardReason);
-            String owner = getString(R.string.manager_request_owner, request.ownerId);
+            String owner = getString(R.string.manager_request_owner,
+                    SQLiteBookingStore.DEMO_OWNER_ID.equals(request.ownerId)
+                            ? getString(R.string.manager_direct_employee) : request.ownerId);
             if (cancellation && !request.cancellationReason.isEmpty()) {
-                details.setText(owner + "\n" + getString(R.string.cancellation_reason_summary,
-                        request.cancellationReason));
+                details.setText(getString(R.string.manager_request_details, owner,
+                        getString(R.string.cancellation_reason_summary, request.cancellationReason)));
             } else {
                 details.setText(owner);
             }
@@ -178,6 +209,9 @@ public class ManagerReviewActivity extends AppCompatActivity {
     }
 
     private void showLoadError(String notice) {
+        requestList.removeAllViews();
+        emptyCard.setVisibility(View.GONE);
+        feedback.setVisibility(View.VISIBLE);
         String error = getString(R.string.manager_load_error);
         feedback.setText(notice == null ? error : notice + "\n" + error);
         MaterialButton retry = new MaterialButton(this);
@@ -206,8 +240,9 @@ public class ManagerReviewActivity extends AppCompatActivity {
         savingDecision = true;
         signOut.setEnabled(false);
         navigation.getMenu().setGroupEnabled(0, false);
-        requestList.removeAllViews();
+        loadVersion++;
         feedback.setText(decision.progress);
+        findViewById(R.id.managerReviewScroll).scrollTo(0, 0);
         bookingExecutor.execute(() -> {
             try {
                 String notice = applyDecision(request, decision);

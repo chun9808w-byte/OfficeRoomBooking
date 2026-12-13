@@ -11,6 +11,5 @@
     app:itemHorizontalTranslationEnabled="false"
     app:itemIconSize="24dp"
     app:itemIconTint="@color/employee_navigation_item"
-    app:itemTextColor="@color/employee_navigation_item"
     app:labelVisibilityMode="labeled"
     app:menu="@menu/manager_navigation" />

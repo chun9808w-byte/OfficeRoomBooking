@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteException;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -16,7 +17,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.Calendar;
@@ -29,7 +29,7 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
     private static final String TAG = "ManagerRoomStatus";
 
     private final Calendar date = Calendar.getInstance(RoomSelection.officeTimeZone());
-    private final Map<String, TextView> statusLabels = new LinkedHashMap<>();
+    private final Map<Room, View> roomCards = new LinkedHashMap<>();
     private int startMinutes = 9 * 60;
     private int endMinutes = 10 * 60;
     private int loadVersion;
@@ -39,8 +39,9 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
     private MaterialButton dateButton;
     private MaterialButton startButton;
     private MaterialButton endButton;
-    private MaterialButton checkButton;
+    private MaterialButton retryButton;
     private TextView feedback;
+    private final Runnable refreshAtStart = this::loadRoomStatus;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -59,8 +60,6 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        MaterialToolbar toolbar = findViewById(R.id.managerRoomStatusToolbar);
-        toolbar.setNavigationOnClickListener(view -> finish());
         ManagerNavigation.bind(this, R.id.navManagerRoomStatus);
 
         BookingApplication app = (BookingApplication) getApplication();
@@ -69,14 +68,19 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
         dateButton = findViewById(R.id.managerRoomStatusDate);
         startButton = findViewById(R.id.managerRoomStatusStart);
         endButton = findViewById(R.id.managerRoomStatusEnd);
-        checkButton = findViewById(R.id.managerRoomStatusCheck);
+        retryButton = findViewById(R.id.managerRoomStatusCheck);
         feedback = findViewById(R.id.managerRoomStatusFeedback);
 
         LinearLayout rooms = findViewById(R.id.managerRoomStatusList);
         for (Room room : Room.CATALOGUE) {
             View row = getLayoutInflater().inflate(R.layout.item_manager_room_status, rooms, false);
+            row.setClipToOutline(true);
             ((TextView) row.findViewById(R.id.managerRoomStatusName)).setText(room.name);
-            statusLabels.put(room.name, row.findViewById(R.id.managerRoomStatusValue));
+            ((ImageView) row.findViewById(R.id.managerRoomStatusPhoto)).setImageResource(room.photo);
+            ((TextView) row.findViewById(R.id.managerRoomStatusCapacity)).setText(
+                    getResources().getQuantityString(R.plurals.attendee_count, room.capacity, room.capacity));
+            ViewCompat.setScreenReaderFocusable(row, true);
+            roomCards.put(room, row);
             rooms.addView(row);
         }
 
@@ -84,18 +88,26 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
             date.setTimeInMillis(state.getLong("date", date.getTimeInMillis()));
             startMinutes = state.getInt("start", startMinutes);
             endMinutes = state.getInt("end", endMinutes);
+        } else {
+            // Start with a future hour and never suggest a slot that crosses midnight.
+            int nextHour = Math.max(9, date.get(Calendar.HOUR_OF_DAY) + 1);
+            if (nextHour >= 23) {
+                date.add(Calendar.DAY_OF_MONTH, 1);
+            } else {
+                startMinutes = nextHour * 60;
+                endMinutes = startMinutes + 60;
+            }
         }
-        updateSelection();
         dateButton.setOnClickListener(view -> chooseDate());
         startButton.setOnClickListener(view -> chooseTime(true));
         endButton.setOnClickListener(view -> chooseTime(false));
-        checkButton.setOnClickListener(view -> loadRoomStatus());
+        retryButton.setOnClickListener(view -> loadRoomStatus());
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (checkButton != null) {
+        if (retryButton != null) {
             loadRoomStatus();
         }
     }
@@ -103,6 +115,9 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         loadVersion++;
+        if (feedback != null) {
+            feedback.removeCallbacks(refreshAtStart);
+        }
         super.onPause();
     }
 
@@ -117,7 +132,7 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
     private void chooseDate() {
         new DatePickerDialog(this, (view, year, month, day) -> {
             date.set(year, month, day, 12, 0, 0);
-            updateSelection();
+            loadRoomStatus();
         }, date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH)).show();
     }
 
@@ -129,7 +144,7 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
             } else {
                 endMinutes = hour * 60 + minute;
             }
-            updateSelection();
+            loadRoomStatus();
         }, selected / 60, selected % 60, true).show();
     }
 
@@ -137,16 +152,18 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
         dateButton.setText(RoomSelection.formatDate(date.getTimeInMillis()));
         startButton.setText(getString(R.string.manager_direct_start, RoomSelection.formatTime(startMinutes)));
         endButton.setText(getString(R.string.manager_direct_end, RoomSelection.formatTime(endMinutes)));
-        resetResult(R.string.manager_room_status_ready);
-        checkButton.setEnabled(true);
     }
 
     private void resetResult(int message) {
         loadVersion++;
-        for (TextView label : statusLabels.values()) {
-            label.setVisibility(View.GONE);
+        feedback.removeCallbacks(refreshAtStart);
+        retryButton.setVisibility(View.GONE);
+        for (View card : roomCards.values()) {
+            card.setOnClickListener(null);
+            card.setClickable(false);
+            card.setFocusable(false);
+            card.findViewById(R.id.managerRoomStatusValue).setVisibility(View.INVISIBLE);
         }
-        feedback.setVisibility(View.VISIBLE);
         feedback.setText(message);
     }
 
@@ -155,13 +172,13 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
             finish();
             return;
         }
+        updateSelection();
         if (startMinutes >= endMinutes) {
             resetResult(R.string.manager_room_status_invalid_time);
             return;
         }
 
         resetResult(R.string.manager_room_status_loading);
-        checkButton.setEnabled(false);
         int version = loadVersion;
         long selectedDate = date.getTimeInMillis();
         int selectedStart = startMinutes;
@@ -179,6 +196,7 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (canShowResult(version)) {
                         feedback.setText(R.string.manager_room_status_error);
+                        retryButton.setVisibility(View.VISIBLE);
                     }
                 });
             }
@@ -193,21 +211,59 @@ public class ManagerRoomStatusActivity extends AppCompatActivity {
             finish();
             return false;
         }
-        checkButton.setEnabled(true);
         return true;
     }
 
+    private long millisUntilStart() {
+        Calendar start = (Calendar) date.clone();
+        start.set(Calendar.HOUR_OF_DAY, startMinutes / 60);
+        start.set(Calendar.MINUTE, startMinutes % 60);
+        start.set(Calendar.SECOND, 0);
+        start.set(Calendar.MILLISECOND, 0);
+        return start.getTimeInMillis() - System.currentTimeMillis();
+    }
+
     private void showStatuses(Set<String> reserved) {
-        for (Map.Entry<String, TextView> room : statusLabels.entrySet()) {
-            boolean booked = reserved.contains(room.getKey());
-            TextView label = room.getValue();
+        long untilStart = millisUntilStart();
+        int bookedCount = 0;
+        for (Map.Entry<Room, View> entry : roomCards.entrySet()) {
+            Room room = entry.getKey();
+            View card = entry.getValue();
+            boolean booked = reserved.contains(room.name);
+            if (booked) {
+                bookedCount++;
+            }
+            TextView label = card.findViewById(R.id.managerRoomStatusValue);
             label.setText(booked ? R.string.manager_room_status_booked : R.string.manager_room_status_vacant);
             label.setTextColor(booked ? getColor(R.color.room_booked_text)
                     : getColor(R.color.booking_confirmed_text));
             label.setBackgroundTintList(booked ? null
                     : ColorStateList.valueOf(getColor(R.color.booking_confirmed_background)));
             label.setVisibility(View.VISIBLE);
+            if (untilStart > 0 && !booked) {
+                card.setOnClickListener(view -> openBooking(room));
+                card.setFocusable(true);
+            }
         }
-        feedback.setVisibility(View.GONE);
+
+        int vacantCount = roomCards.size() - bookedCount;
+        String summary = getString(R.string.manager_room_status_summary, vacantCount, bookedCount);
+        if (untilStart <= 0) {
+            summary = getString(R.string.manager_room_status_past, summary);
+        } else if (vacantCount > 0) {
+            summary = getString(R.string.manager_room_status_choose, summary);
+            // An open screen must stop offering this slot as soon as it starts.
+            feedback.postDelayed(refreshAtStart, untilStart);
+        }
+        feedback.setText(summary);
+    }
+
+    private void openBooking(Room room) {
+        if (millisUntilStart() <= 0 || !session.isManagerSignedIn()) {
+            loadRoomStatus();
+            return;
+        }
+        ManagerNavigation.bookRoom(this, new RoomSelection(room, date.getTimeInMillis(),
+                startMinutes, endMinutes, 1));
     }
 }

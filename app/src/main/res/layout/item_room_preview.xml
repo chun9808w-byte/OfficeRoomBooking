@@ -77,6 +77,7 @@
                 android:layout_marginTop="12dp"
                 android:drawablePadding="4dp"
                 android:gravity="center_vertical"
+                android:id="@+id/roomPreviewAction"
                 android:text="@string/view_room_details"
                 android:textColor="@color/primary_blue"
                 android:textSize="14sp"

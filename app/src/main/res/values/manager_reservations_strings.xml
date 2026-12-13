@@ -2,7 +2,7 @@
 <resources>
     <string name="manager_reservations_title">Reservations</string>
     <string name="manager_reservations_loading">Loading reservations…</string>
-    <string name="manager_reservations_empty">No active room reservations.</string>
+    <string name="manager_reservations_empty">No active reservations</string>
     <string name="manager_reservations_load_error">Couldn’t load reservations. Try again.</string>
     <string name="manager_reservations_owner">Booked for %1$s</string>
     <string name="manager_reservation_cancel_description">Cancel booking for %1$s</string>
@@ -15,4 +15,9 @@
         <item quantity="one">%d active reservation</item>
         <item quantity="other">%d active reservations</item>
     </plurals>
+    <string name="manager_all_reservations">All bookings</string>
+    <string name="manager_personal_reservations">My bookings</string>
+    <string name="manager_reservations_empty_info">Confirmed bookings and bookings awaiting cancellation will appear here.</string>
+    <string name="manager_mine_empty">You have no upcoming bookings</string>
+    <string name="manager_mine_empty_info">Rooms you book for yourself will appear here.</string>
 </resources>

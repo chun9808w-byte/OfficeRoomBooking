@@ -13,12 +13,36 @@
         android:layout_height="wrap_content"
         android:minHeight="56dp"
         android:background="@color/white"
-        app:navigationContentDescription="@string/manager_direct_back"
-        app:navigationIcon="@drawable/ic_room_back"
         app:title="@string/manager_reservations_title"
         app:titleTextColor="@color/text_primary" />
 
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/managerReservationTabs"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="20dp"
+            android:background="@color/white"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="600dp"
+            app:tabGravity="fill"
+            app:tabIndicatorColor="@color/primary_blue"
+            app:tabIndicatorFullWidth="false"
+            app:tabMode="fixed"
+            app:tabSelectedTextColor="@color/primary_blue"
+            app:tabTextAppearance="@style/TextAppearance.Material3.TitleSmall"
+            app:tabTextColor="@color/text_secondary" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/managerReservationScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -31,7 +55,8 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
                 android:orientation="vertical"
                 android:paddingTop="16dp"
                 android:paddingBottom="12dp"
@@ -75,6 +100,8 @@
                     android:layout_height="wrap_content"
                     android:text="@string/availability_retry"
                     android:visibility="gone" />
+
+                <include layout="@layout/view_manager_empty" android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/managerReservationList"

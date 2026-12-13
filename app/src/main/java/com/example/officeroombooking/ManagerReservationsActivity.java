@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -15,7 +16,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -31,6 +32,8 @@ public class ManagerReservationsActivity extends AppCompatActivity {
     private Executor bookingExecutor;
     private LinearLayout reservationList;
     private TextView feedback;
+    private TabLayout tabs;
+    private View emptyCard;
     private TextView notice;
     private MaterialButton retry;
     private BottomNavigationView navigation;
@@ -54,8 +57,6 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        MaterialToolbar toolbar = findViewById(R.id.managerReservationsToolbar);
-        toolbar.setNavigationOnClickListener(view -> finish());
 
         BookingApplication app = (BookingApplication) getApplication();
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
@@ -63,6 +64,25 @@ public class ManagerReservationsActivity extends AppCompatActivity {
         reservationList = findViewById(R.id.managerReservationList);
         feedback = findViewById(R.id.managerReservationsFeedback);
         notice = findViewById(R.id.managerReservationNotice);
+        emptyCard = findViewById(R.id.managerEmptyCard);
+        ((ImageView) emptyCard.findViewById(R.id.managerEmptyIcon))
+                .setImageResource(R.drawable.ic_booking_calendar);
+        tabs = findViewById(R.id.managerReservationTabs);
+        tabs.addTab(tabs.newTab().setText(R.string.manager_all_reservations));
+        tabs.addTab(tabs.newTab().setText(R.string.manager_personal_reservations),
+                savedInstanceState != null && savedInstanceState.getBoolean("mine"));
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                findViewById(R.id.managerReservationScroll).scrollTo(0, 0);
+                if (!cancelling) {
+                    loadReservations();
+                }
+            }
+
+            @Override public void onTabUnselected(TabLayout.Tab tab) { }
+            @Override public void onTabReselected(TabLayout.Tab tab) { }
+        });
         if (savedInstanceState != null) {
             showNotice(savedInstanceState.getCharSequence("cancellationNotice"));
         }
@@ -84,6 +104,7 @@ public class ManagerReservationsActivity extends AppCompatActivity {
         super.onSaveInstanceState(state);
         if (notice != null) {
             state.putCharSequence("cancellationNotice", notice.getText());
+            state.putBoolean("mine", tabs.getSelectedTabPosition() == 1);
         }
     }
 
@@ -99,16 +120,23 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             return;
         }
         int version = ++loadVersion;
-        reservationList.removeAllViews();
         retry.setVisibility(View.GONE);
-        feedback.setText(R.string.manager_reservations_loading);
+        boolean mine = tabs.getSelectedTabPosition() == 1;
+        if (reservationList.getChildCount() == 0 && emptyCard.getVisibility() != View.VISIBLE) {
+            feedback.setVisibility(View.VISIBLE);
+            feedback.setText(R.string.manager_reservations_loading);
+        }
 
         bookingExecutor.execute(() -> {
             try {
                 List<Booking> bookings = store.listReservationsForManager(session);
+                if (mine) {
+                    bookings.removeIf(booking -> !SQLiteBookingStore.ManagerRecipient.SELF.ownerId
+                            .equals(booking.ownerId));
+                }
                 runOnUiThread(() -> {
                     if (canShowResult(version)) {
-                        renderReservations(bookings);
+                        renderReservations(bookings, mine);
                     }
                 });
             } catch (SecurityException denied) {
@@ -121,6 +149,9 @@ public class ManagerReservationsActivity extends AppCompatActivity {
                 Log.w(TAG, "Could not load reservations", error);
                 runOnUiThread(() -> {
                     if (canShowResult(version)) {
+                        reservationList.removeAllViews();
+                        emptyCard.setVisibility(View.GONE);
+                        feedback.setVisibility(View.VISIBLE);
                         feedback.setText(R.string.manager_reservations_load_error);
                         retry.setVisibility(View.VISIBLE);
                     }
@@ -144,9 +175,15 @@ public class ManagerReservationsActivity extends AppCompatActivity {
         return true;
     }
 
-    private void renderReservations(List<Booking> bookings) {
+    private void renderReservations(List<Booking> bookings, boolean mine) {
+        reservationList.removeAllViews();
+        emptyCard.setVisibility(bookings.isEmpty() ? View.VISIBLE : View.GONE);
+        feedback.setVisibility(bookings.isEmpty() ? View.GONE : View.VISIBLE);
         if (bookings.isEmpty()) {
-            feedback.setText(R.string.manager_reservations_empty);
+            ((TextView) emptyCard.findViewById(R.id.managerEmptyTitle)).setText(
+                    mine ? R.string.manager_mine_empty : R.string.manager_reservations_empty);
+            ((TextView) emptyCard.findViewById(R.id.managerEmptyInfo)).setText(
+                    mine ? R.string.manager_mine_empty_info : R.string.manager_reservations_empty_info);
             return;
         }
         feedback.setText(getResources().getQuantityString(
@@ -172,8 +209,16 @@ public class ManagerReservationsActivity extends AppCompatActivity {
             ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources().getQuantityString(
                     R.plurals.attendee_count, booking.attendees, booking.attendees));
             TextView owner = card.findViewById(R.id.bookingCardReason);
-            owner.setText(getString(R.string.manager_reservations_owner, booking.ownerId));
-            owner.setVisibility(View.VISIBLE);
+            if (!mine) {
+                String recipient = booking.ownerId;
+                if (SQLiteBookingStore.ManagerRecipient.SELF.ownerId.equals(recipient)) {
+                    recipient = getString(R.string.manager_owner_self);
+                } else if (SQLiteBookingStore.DEMO_OWNER_ID.equals(recipient)) {
+                    recipient = getString(R.string.manager_direct_employee);
+                }
+                owner.setText(getString(R.string.manager_reservations_owner, recipient));
+                owner.setVisibility(View.VISIBLE);
+            }
             MaterialButton action = card.findViewById(R.id.btnBookingAction);
             if (booking.status == Booking.Status.CONFIRMED) {
                 action.setText(R.string.cancel_booking_title);
@@ -208,7 +253,7 @@ public class ManagerReservationsActivity extends AppCompatActivity {
         loadVersion++;
         navigation.getMenu().setGroupEnabled(0, false);
         showNotice(null);
-        reservationList.removeAllViews();
+        findViewById(R.id.managerReservationScroll).scrollTo(0, 0);
         retry.setVisibility(View.GONE);
         feedback.setText(R.string.manager_reservation_cancelling);
 

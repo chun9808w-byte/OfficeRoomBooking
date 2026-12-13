@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/managerDirectPage"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -14,12 +15,11 @@
         android:layout_height="wrap_content"
         android:minHeight="56dp"
         android:background="@color/white"
-        app:navigationContentDescription="@string/manager_direct_back"
-        app:navigationIcon="@drawable/ic_room_back"
         app:title="@string/manager_direct_new"
         app:titleTextColor="@color/text_primary" />
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/managerDirectScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -32,7 +32,8 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
                 android:orientation="vertical"
                 android:paddingTop="16dp"
                 android:paddingBottom="24dp"
@@ -51,147 +52,262 @@
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/managerDirectRoom"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="18dp"
-                    app:cardElevation="1dp"
-                    app:strokeColor="#E3E9F2"
-                    app:strokeWidth="1dp">
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="#EEF3FC"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:padding="14dp">
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:labelFor="@+id/managerDirectRecipient"
-                            android:text="@string/manager_direct_recipient"
-                            android:textColor="@color/text_primary"
-                            android:textStyle="bold" />
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="90dp"
+                            android:layout_height="88dp"
+                            app:cardCornerRadius="10dp"
+                            app:cardElevation="0dp">
 
-                        <Spinner
-                            android:id="@id/managerDirectRecipient"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:spinnerMode="dropdown" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:labelFor="@+id/managerDirectRoom"
-                            android:text="@string/manager_direct_room"
-                            android:textColor="@color/text_primary"
-                            android:textStyle="bold" />
-
-                        <Spinner
-                            android:id="@id/managerDirectRoom"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:spinnerMode="dropdown" />
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.OfficeRoomBooking.BookingField"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:hint="@string/manager_direct_title">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/managerDirectTitle"
+                            <ImageView
+                                android:id="@+id/managerDirectPhoto"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:imeOptions="actionNext"
-                                android:inputType="textCapSentences"
-                                android:maxLength="120"
-                                android:minHeight="56dp"
-                                android:singleLine="true"
-                                android:textColor="@color/text_primary" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.OfficeRoomBooking.BookingField"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:hint="@string/manager_direct_attendees">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/managerDirectAttendees"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:imeOptions="actionDone"
-                                android:inputType="number"
-                                android:maxLength="2"
-                                android:minHeight="56dp"
-                                android:singleLine="true"
-                                android:textColor="@color/text_primary" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:labelFor="@+id/managerDirectDate"
-                            android:text="@string/manager_direct_date"
-                            android:textColor="@color/text_primary"
-                            android:textStyle="bold" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@id/managerDirectDate"
-                            style="@style/Widget.OfficeRoomBooking.FilterButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/manager_direct_office_time"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:scaleType="centerCrop"
+                                tools:src="@drawable/meeting_room_1_card" />
+                        </com.google.android.material.card.MaterialCardView>
 
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/managerDirectStart"
-                                style="@style/Widget.OfficeRoomBooking.FilterButton"
-                                android:layout_width="0dp"
+                            <TextView
+                                android:id="@+id/managerDirectName"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="8dp"
-                                android:layout_weight="1" />
+                                android:textColor="@color/text_primary"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                tools:text="Meeting Room 1" />
 
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/managerDirectEnd"
-                                style="@style/Widget.OfficeRoomBooking.FilterButton"
-                                android:layout_width="0dp"
+                            <TextView
+                                android:id="@+id/managerDirectDetails"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1" />
+                                android:layout_marginTop="3dp"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp"
+                                tools:text="Wed, 18 Nov 2026\n09:00–10:00 · Seats 6" />
+
+                            <TextView
+                                android:id="@+id/managerDirectChangeRoom"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="5dp"
+                                app:drawableEndCompat="@drawable/ic_room_arrow"
+                                android:drawablePadding="4dp"
+                                android:text="@string/manager_direct_change_room"
+                                android:textColor="@color/primary_blue"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/managerDirectSubmit"
-                            style="@style/Widget.OfficeRoomBooking.PrimaryButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/manager_direct_submit" />
-
-                        <TextView
-                            android:id="@+id/managerDirectFeedback"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:accessibilityLiveRegion="polite"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:id="@+id/managerDirectForm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:labelFor="@+id/managerDirectRecipient"
+                        android:text="@string/manager_direct_recipient"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <RadioGroup
+                        android:id="@id/managerDirectRecipient"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <RadioButton
+                            android:id="@+id/managerDirectSelf"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:checked="true"
+                            android:minHeight="48dp"
+                            android:text="@string/manager_direct_self"
+                            android:textColor="@color/text_primary" />
+
+                        <RadioButton
+                            android:id="@+id/managerDirectEmployee"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1.3"
+                            android:minHeight="48dp"
+                            android:text="@string/manager_direct_employee"
+                            android:textColor="@color/text_primary" />
+                    </RadioGroup>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.OfficeRoomBooking.BookingField"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/meeting_title_label">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/managerDirectTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionNext"
+                            android:inputType="textCapSentences"
+                            android:maxLength="120"
+                            android:minHeight="56dp"
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.OfficeRoomBooking.BookingField"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:hint="@string/booking_attendees_label">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/managerDirectAttendees"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionDone"
+                            android:inputType="number"
+                            android:maxLength="2"
+                            android:minHeight="56dp"
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:labelFor="@+id/managerDirectDate"
+                        android:text="@string/manager_direct_office_time"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@id/managerDirectDate"
+                        style="@style/Widget.OfficeRoomBooking.FilterButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        tools:text="Wed, 18 Nov 2026" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/managerDirectStart"
+                            style="@style/Widget.OfficeRoomBooking.FilterButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            tools:text="Start · 09:00" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/managerDirectEnd"
+                            style="@style/Widget.OfficeRoomBooking.FilterButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            tools:text="End · 10:00" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/managerDirectFeedback"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:background="@drawable/bg_booking_status"
+                        android:padding="12dp"
+                        android:textColor="@color/room_booked_text"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/managerDirectSubmit"
+                        style="@style/Widget.OfficeRoomBooking.PrimaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/manager_direct_submit" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/managerDirectReceipt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_request_saved" />
+
+                    <TextView
+                        android:id="@+id/managerDirectConfirmation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:background="@drawable/bg_booking_status"
+                        android:backgroundTint="@color/booking_confirmed_background"
+                        android:padding="16dp"
+                        android:textColor="@color/booking_confirmed_text"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/managerDirectViewBookings"
+                        style="@style/Widget.OfficeRoomBooking.PrimaryButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:text="@string/manager_direct_view_bookings" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/managerDirectAnother"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/manager_direct_another"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_secondary" />
+                </LinearLayout>
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>

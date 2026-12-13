@@ -2,26 +2,29 @@ package com.example.officeroombooking;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.database.sqlite.SQLiteException;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.Spinner;
+import android.widget.ImageView;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Calendar;
 import java.util.UUID;
@@ -41,8 +44,9 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
     private EmployeeSession session;
     private SQLiteBookingStore store;
     private Executor executor;
-    private Spinner recipient;
-    private Spinner room;
+    private RadioGroup recipient;
+    private View room;
+    private int roomIndex;
     private EditText title;
     private EditText attendees;
     private Button dateButton;
@@ -68,7 +72,10 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
             Insets padding = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
             view.setPadding(padding.left, padding.top, padding.right, padding.bottom);
-            navigation.setVisibility(insets.isVisible(WindowInsetsCompat.Type.ime()) ? View.GONE : View.VISIBLE);
+            // A floating keyboard can report itself visible without covering the bottom tabs.
+            boolean docked = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    > insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+            navigation.setVisibility(docked ? View.GONE : View.VISIBLE);
             return WindowInsetsCompat.CONSUMED;
         });
 
@@ -85,17 +92,16 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         submit = findViewById(R.id.managerDirectSubmit);
         feedback = findViewById(R.id.managerDirectFeedback);
 
-        setOptions(recipient, new String[] {getString(R.string.manager_direct_self),
-                getString(R.string.manager_direct_employee)});
-        String[] rooms = new String[Room.CATALOGUE.length];
-        for (int i = 0; i < rooms.length; i++) {
-            Room item = Room.CATALOGUE[i];
-            rooms[i] = getString(R.string.manager_direct_room_capacity, item.name, item.capacity);
-        }
-        setOptions(room, rooms);
+        room.setOnClickListener(view -> chooseRoom());
+        findViewById(R.id.managerDirectViewBookings).setOnClickListener(view ->
+                navigation.setSelectedItemId(R.id.navManagerReservations));
+        findViewById(R.id.managerDirectAnother).setOnClickListener(view -> startAnotherBooking());
 
         date.add(Calendar.DATE, 1);
-        if (state != null) {
+        if (state == null) {
+            applyRoomChoice(getIntent());
+        } else {
+            roomIndex = state.getInt("roomIndex");
             date.setTimeInMillis(state.getLong("date", date.getTimeInMillis()));
             startMinutes = state.getInt("start", startMinutes);
             endMinutes = state.getInt("end", endMinutes);
@@ -112,8 +118,42 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         startButton.setOnClickListener(view -> chooseTime(true));
         endButton.setOnClickListener(view -> chooseTime(false));
         submit.setOnClickListener(view -> save());
-        MaterialToolbar toolbar = findViewById(R.id.managerDirectToolbar);
-        toolbar.setNavigationOnClickListener(view -> finish());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Returning to the tab keeps a draft, but a completed booking gets a fresh form.
+        if (saved) {
+            startAnotherBooking();
+        }
+        applyRoomChoice(intent);
+        findViewById(R.id.managerDirectPage).requestFocus();
+    }
+
+    private void applyRoomChoice(Intent intent) {
+        RoomSelection slot = RoomSelection.fromIntent(intent);
+        int index = intent.getIntExtra(ManagerNavigation.EXTRA_ROOM_INDEX, -1);
+        if (slot != null) {
+            for (int i = 0; i < Room.CATALOGUE.length; i++) {
+                if (Room.CATALOGUE[i] == slot.room) {
+                    index = i;
+                    break;
+                }
+            }
+        }
+        if (index < 0 || index >= Room.CATALOGUE.length || saving) {
+            return;
+        }
+        roomIndex = index;
+        if (slot != null) {
+            date.setTimeInMillis(slot.dateMillis);
+            startMinutes = slot.startMinutes;
+            endMinutes = slot.endMinutes;
+        }
+        attendees.setError(null);
+        updateSlotLabels();
+        scrollToSummary();
     }
 
     @Override
@@ -127,6 +167,7 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putInt("roomIndex", roomIndex);
         state.putLong("date", date.getTimeInMillis());
         state.putInt("start", startMinutes);
         state.putInt("end", endMinutes);
@@ -136,11 +177,24 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         }
     }
 
-    private void setOptions(Spinner spinner, String[] options) {
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, options);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
+    private void chooseRoom() {
+        String[] rooms = new String[Room.CATALOGUE.length];
+        for (int i = 0; i < rooms.length; i++) {
+            Room item = Room.CATALOGUE[i];
+            String capacity = getResources().getQuantityString(
+                    R.plurals.attendee_count, item.capacity, item.capacity);
+            rooms[i] = getString(R.string.manager_direct_room_capacity, item.name, capacity);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.manager_direct_room)
+                .setSingleChoiceItems(rooms, roomIndex, (dialog, index) -> {
+                    roomIndex = index;
+                    attendees.setError(null);
+                    updateSlotLabels();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void chooseDate() {
@@ -164,7 +218,16 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
     }
 
     private void updateSlotLabels() {
-        dateButton.setText(RoomSelection.formatDate(date.getTimeInMillis()));
+        Room selected = Room.CATALOGUE[roomIndex];
+        String day = RoomSelection.formatDate(date.getTimeInMillis());
+        String time = getString(R.string.room_time_range, RoomSelection.formatTime(startMinutes),
+                RoomSelection.formatTime(endMinutes));
+        ((ImageView) findViewById(R.id.managerDirectPhoto)).setImageResource(selected.photo);
+        ((TextView) findViewById(R.id.managerDirectName)).setText(selected.name);
+        ((TextView) findViewById(R.id.managerDirectDetails)).setText(
+                getString(R.string.manager_direct_details, day, time, selected.capacity));
+        feedback.setVisibility(View.GONE);
+        dateButton.setText(day);
         startButton.setText(getString(R.string.manager_direct_start, RoomSelection.formatTime(startMinutes)));
         endButton.setText(getString(R.string.manager_direct_end, RoomSelection.formatTime(endMinutes)));
     }
@@ -173,26 +236,27 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
         if (saving || saved || !session.isManagerSignedIn()) {
             return;
         }
-        Room selectedRoom = Room.CATALOGUE[room.getSelectedItemPosition()];
+        Room selectedRoom = Room.CATALOGUE[roomIndex];
         String bookingTitle = title.getText().toString().trim();
         if (bookingTitle.isEmpty()) {
-            title.setError(getString(R.string.manager_direct_title_required));
+            title.setError(getString(R.string.booking_title_required));
             title.requestFocus();
             return;
         }
         int people = attendeeCount();
         if (people < 1 || people > selectedRoom.capacity) {
-            attendees.setError(getString(R.string.manager_direct_attendees_invalid, selectedRoom.capacity));
+            attendees.setError(getString(R.string.booking_attendees_invalid, selectedRoom.capacity));
             attendees.requestFocus();
             return;
         }
         RoomSelection selection = new RoomSelection(selectedRoom, date.getTimeInMillis(),
                 startMinutes, endMinutes, people);
-        SQLiteBookingStore.ManagerRecipient selectedRecipient = recipient.getSelectedItemPosition() == 0
+        SQLiteBookingStore.ManagerRecipient selectedRecipient =
+                recipient.getCheckedRadioButtonId() == R.id.managerDirectSelf
                 ? SQLiteBookingStore.ManagerRecipient.SELF : SQLiteBookingStore.ManagerRecipient.EMPLOYEE;
         WindowCompat.getInsetsController(getWindow(), submit).hide(WindowInsetsCompat.Type.ime());
         submittedRecipient = selectedRecipient;
-        feedback.setText(R.string.manager_direct_checking);
+        feedback.setVisibility(View.GONE);
         setSaving(true);
         executor.execute(() -> {
             try {
@@ -242,28 +306,58 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
             }
             saved = booking != null;
             if (saved) {
-                int recipientLabel = submittedRecipient == SQLiteBookingStore.ManagerRecipient.SELF
-                        ? R.string.manager_direct_self : R.string.manager_direct_employee;
-                feedback.setText(getString(R.string.manager_direct_confirmed, getString(recipientLabel),
-                        booking.title, booking.roomName, RoomSelection.formatDate(booking.dateMillis),
-                        RoomSelection.formatTime(booking.startMinutes),
-                        RoomSelection.formatTime(booking.endMinutes)));
+                int who = submittedRecipient == SQLiteBookingStore.ManagerRecipient.SELF
+                        ? R.string.manager_direct_for_you : R.string.manager_direct_for_employee;
+                String count = getResources().getQuantityString(R.plurals.attendee_count,
+                        booking.attendees, booking.attendees);
+                ((TextView) findViewById(R.id.managerDirectConfirmation)).setText(
+                        getString(R.string.manager_direct_receipt, booking.title, getString(who), count));
+                showReceipt(true);
             } else {
                 submittedRecipient = null;
-                feedback.setText(errorMessage == 0 ? "" : getString(errorMessage));
+                if (errorMessage != 0) {
+                    feedback.setText(errorMessage);
+                    feedback.setVisibility(View.VISIBLE);
+                    feedback.post(() -> feedback.requestRectangleOnScreen(
+                            new Rect(0, 0, feedback.getWidth(), feedback.getHeight())));
+                }
             }
             setSaving(false);
-            if (saved || errorMessage != 0) {
-                feedback.post(() -> feedback.requestRectangleOnScreen(
-                        new Rect(0, 0, feedback.getWidth(), feedback.getHeight())));
-            }
         });
+    }
+
+    private void startAnotherBooking() {
+        saved = false;
+        submittedRecipient = null;
+        bookingId = UUID.randomUUID().toString();
+        title.setText("");
+        attendees.setText("");
+        recipient.check(R.id.managerDirectSelf);
+        showReceipt(false);
+        setSaving(false);
+    }
+
+    private void showReceipt(boolean visible) {
+        MaterialToolbar toolbar = findViewById(R.id.managerDirectToolbar);
+        toolbar.setTitle(visible ? R.string.manager_direct_confirmed : R.string.manager_direct_new);
+        findViewById(R.id.managerDirectForm).setVisibility(visible ? View.GONE : View.VISIBLE);
+        findViewById(R.id.managerDirectChangeRoom).setVisibility(visible ? View.GONE : View.VISIBLE);
+        findViewById(R.id.managerDirectReceipt).setVisibility(visible ? View.VISIBLE : View.GONE);
+        scrollToSummary();
+    }
+
+    private void scrollToSummary() {
+        findViewById(R.id.managerDirectPage).requestFocus();
+        NestedScrollView scroll = findViewById(R.id.managerDirectScroll);
+        scroll.post(() -> scroll.scrollTo(0, 0));
     }
 
     private void setSaving(boolean busy) {
         saving = busy;
         navigation.getMenu().setGroupEnabled(0, !busy);
-        View[] inputs = {recipient, room, title, attendees, dateButton, startButton, endButton, submit};
+        submit.setText(busy ? R.string.manager_direct_checking : R.string.manager_direct_submit);
+        View[] inputs = {findViewById(R.id.managerDirectSelf), findViewById(R.id.managerDirectEmployee),
+                room, title, attendees, dateButton, startButton, endButton, submit};
         for (View input : inputs) {
             input.setEnabled(!busy && !saved);
         }

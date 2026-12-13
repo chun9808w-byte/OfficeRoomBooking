@@ -6,27 +6,26 @@
     <string name="manager_demo_code">Demo access code</string>
     <string name="manager_sign_in_action">Sign in</string>
     <string name="manager_demo_credentials_error">Check the demo username and access code.</string>
-    <string name="manager_review_title">Manager review</string>
+    <string name="manager_review_title">Requests</string>
     <string name="manager_review_tab">Review</string>
-    <string name="manager_requests_heading">Requests to review</string>
+    <string name="manager_rooms_heading">Office rooms</string>
     <string name="manager_demo_badge">Offline demo · fictional records</string>
-    <string name="manager_loading_requests">Loading requests for review…</string>
-    <string name="manager_no_pending_requests">No bookings or cancellations to review.</string>
+    <string name="manager_loading_requests">Loading requests…</string>
+    <string name="manager_no_pending_requests">No requests waiting</string>
     <string name="manager_load_error">Couldn’t load booking requests. Try again.</string>
     <string name="manager_request_owner">Requested by %1$s</string>
-    <string name="manager_approve_request">Approve request</string>
+    <string name="manager_request_details">%1$s\n%2$s</string>
     <string name="manager_approve_action">Approve</string>
     <string name="manager_approve_description">Approve request for %1$s</string>
     <string name="manager_approve_confirmation">Check room availability and approve “%1$s”?</string>
     <string name="manager_checking_approval">Checking room availability…</string>
     <string name="manager_approval_succeeded">Approved “%1$s”. The room is now reserved.</string>
-    <string name="manager_approval_conflict">“%1$s” is still pending. This room is already reserved for an overlapping time.</string>
+    <string name="manager_approval_conflict">“%1$s” is still pending. The room is already booked for this time.</string>
     <string name="manager_request_unavailable">This request has expired or has already been handled.</string>
-    <string name="manager_reject_request">Reject request</string>
     <string name="manager_reject_action">Reject</string>
     <string name="manager_reject_description">Reject request for %1$s</string>
     <string name="manager_reject_confirmation">Reject “%1$s”? The employee will see the decision in History.</string>
-    <string name="manager_rejection_succeeded">Rejected “%1$s”. The decision was saved.</string>
+    <string name="manager_rejection_succeeded">Request for “%1$s” rejected.</string>
     <string name="manager_approve_cancellation">Approve cancellation</string>
     <string name="manager_cancel_description">Approve cancellation for %1$s</string>
     <string name="manager_cancel_confirmation">Approve the cancellation for “%1$s”? This releases the room.</string>
@@ -37,4 +36,10 @@
         <item quantity="one">%d request to review</item>
         <item quantity="other">%d requests to review</item>
     </plurals>
+    <string name="manager_all_caught_up">New booking and cancellation requests will appear here.</string>
+    <string name="manager_browse_rooms">Swipe to browse all seven rooms</string>
+    <string name="manager_choose_room">Choose room</string>
+    <string name="manager_room_choice_description">%1$s, %2$s. %3$s. Choose room</string>
+    <string name="manager_owner_self">you</string>
+    <string name="manager_home_demo">Manager · Offline demo · Fictional records</string>
 </resources>
