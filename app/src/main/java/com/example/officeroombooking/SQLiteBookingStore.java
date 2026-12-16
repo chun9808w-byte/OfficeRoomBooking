@@ -40,7 +40,7 @@ final class SQLiteBookingStore {
     }
 
     // Call from a worker thread with the current account's ID.
-    Booking submitPending(Booking request, String ownerId) {
+    Booking submitPending(Booking request, String ownerId, boolean fromDraft) {
         if (ownerId == null || ownerId.trim().isEmpty()) {
             throw new IllegalArgumentException("A pending request needs an owner.");
         }
@@ -91,6 +91,10 @@ final class SQLiteBookingStore {
             values.put("submitted_at", now);
 
             db.insertOrThrow("bookings", null, values);
+            // An unsuccessful submission rolls back both changes and keeps the draft.
+            if (fromDraft && !SQLiteDraftStore.remove(db, request.id, ownerId)) {
+                throw new SQLiteException("Draft is no longer available");
+            }
             Booking saved = findForOwner(request.id, ownerId);
             db.setTransactionSuccessful();
             return saved;

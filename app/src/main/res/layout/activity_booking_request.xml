@@ -179,6 +179,27 @@
                         android:text="@string/submit_booking_request" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveDraft"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:minHeight="48dp"
+                        android:text="@string/save_draft"
+                        android:textColor="@color/primary_blue"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="#AABDE7" />
+
+                    <TextView
+                        android:id="@+id/draftNotice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:paddingTop="6dp"
+                        android:textColor="@color/text_secondary"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnCancelBookingRequest"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="match_parent"

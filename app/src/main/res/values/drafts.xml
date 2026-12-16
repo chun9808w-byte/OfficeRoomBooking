@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drafts_tab">Drafts</string>
+    <string name="draft_badge">Draft</string>
+    <string name="drafts_empty">No saved drafts</string>
+    <string name="drafts_hint">Choose a room and tap Save draft on the booking form. Only you can see your drafts on this device.</string>
+    <string name="save_draft">Save draft</string>
+    <string name="update_draft">Update draft</string>
+    <string name="draft_saved">Saved in My Bookings → Drafts. This does not reserve the room.</string>
+    <string name="draft_updated">Draft updated in My Bookings. Submit it when you’re ready.</string>
+    <string name="draft_save_error">Couldn’t save the draft. Check My Bookings and try again.</string>
+    <string name="draft_private">Private to you. No room is reserved.</string>
+    <string name="draft_open">Edit draft</string>
+    <string name="draft_open_description">Edit draft for %1$s</string>
+    <string name="draft_delete_description">Delete draft for %1$s</string>
+    <string name="delete_draft">Delete draft</string>
+    <string name="draft_delete_title">Delete this draft?</string>
+    <string name="draft_delete_prompt">“%1$s” will be permanently removed from this device. This cannot be undone.</string>
+    <string name="draft_deleted">Draft deleted</string>
+    <string name="draft_missing">This draft is no longer available.</string>
+    <string name="draft_delete_error">Couldn’t delete the draft. Please try again.</string>
+    <string name="close_draft">Close</string>
+</resources>

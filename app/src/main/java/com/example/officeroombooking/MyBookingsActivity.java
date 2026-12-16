@@ -26,6 +26,18 @@ import java.util.concurrent.Executor;
 public class MyBookingsActivity extends AppCompatActivity {
     private static final String TAG = "MyBookings";
     private static final int HISTORY_TAB = 1;
+    private static final int DRAFTS_TAB = 2;
+    private TabLayout tabs;
+    private EmployeeSession session;
+    private SQLiteDraftStore drafts;
+    private boolean deletingDraft;
+
+    private final ActivityResultLauncher<Intent> draftLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == BookingRequestActivity.RESULT_SHOW_BOOKINGS) {
+                    tabs.selectTab(tabs.getTabAt(0));
+                }
+            });
 
     private SQLiteBookingStore store;
     private String ownerId;
@@ -33,7 +45,6 @@ public class MyBookingsActivity extends AppCompatActivity {
     private int loadVersion;
     private boolean withdrawing;
     private View page;
-    private TabLayout tabs;
     private LinearLayout bookingList;
     private View emptyCard;
     private TextView emptyTitle;
@@ -51,7 +62,8 @@ public class MyBookingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!new EmployeeSession(this).isSignedIn()) {
+        session = new EmployeeSession(this);
+        if (!session.isSignedIn()) {
             EmployeeNavigation.openSignIn(this);
             return;
         }
@@ -62,7 +74,8 @@ public class MyBookingsActivity extends AppCompatActivity {
         EmployeeNavigation.bind(this, R.id.myBookingsPage, R.id.navMyBookings);
 
         BookingApplication app = (BookingApplication) getApplication();
-        ownerId = app.account.ownerId;
+        ownerId = session.ownerId();
+        drafts = new SQLiteDraftStore(app.getDatabaseHelper(), session);
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
         bookingExecutor = app.getBookingExecutor();
         bookingList = findViewById(R.id.myBookingList);
@@ -71,8 +84,11 @@ public class MyBookingsActivity extends AppCompatActivity {
         emptyInfo = findViewById(R.id.bookingsEmptyInfo);
         tabs = findViewById(R.id.bookingTabs);
         tabs.addTab(tabs.newTab().setText(R.string.bookings_active));
-        TabLayout.Tab history = tabs.newTab().setText(R.string.bookings_history);
-        tabs.addTab(history, savedInstanceState != null && savedInstanceState.getBoolean("history"));
+        tabs.addTab(tabs.newTab().setText(R.string.bookings_history));
+        tabs.addTab(tabs.newTab().setText(R.string.drafts_tab));
+        if (savedInstanceState != null) {
+            tabs.selectTab(tabs.getTabAt(savedInstanceState.getInt("tab", 0)));
+        }
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -94,7 +110,7 @@ public class MyBookingsActivity extends AppCompatActivity {
         if (tabs == null) {
             return;
         }
-        if (!new EmployeeSession(this).isSignedIn()) {
+        if (!session.isSignedIn()) {
             EmployeeNavigation.openSignIn(this);
             return;
         }
@@ -105,24 +121,32 @@ public class MyBookingsActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         if (tabs != null) {
-            state.putBoolean("history", tabs.getSelectedTabPosition() == HISTORY_TAB);
+            state.putInt("tab", tabs.getSelectedTabPosition());
         }
     }
 
     private void renderBookings() {
+        boolean showDrafts = tabs.getSelectedTabPosition() == DRAFTS_TAB;
         boolean history = tabs.getSelectedTabPosition() == HISTORY_TAB;
         int version = ++loadVersion;
         bookingList.removeAllViews();
         showEmptyState(R.string.bookings_loading, 0);
         bookingExecutor.execute(() -> {
             try {
-                List<Booking> bookings = store.listForOwner(ownerId, history);
+                Runnable display;
+                if (showDrafts) {
+                    List<BookingDraft> saved = drafts.list();
+                    display = () -> showDrafts(saved);
+                } else {
+                    List<Booking> bookings = store.listForOwner(ownerId, history);
+                    display = () -> showBookings(bookings, history);
+                }
                 runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed() && version == loadVersion) {
-                        showBookings(bookings, history);
+                    if (!isFinishing() && !isDestroyed() && version == loadVersion && session.isSignedIn()) {
+                        display.run();
                     }
                 });
-            } catch (SQLiteException error) {
+            } catch (SQLiteException | IllegalArgumentException | SecurityException error) {
                 Log.w(TAG, "Could not load bookings", error);
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed() && version == loadVersion) {
@@ -130,6 +154,71 @@ public class MyBookingsActivity extends AppCompatActivity {
                     }
                 });
             }
+        });
+    }
+
+    private void showDrafts(List<BookingDraft> saved) {
+        if (saved.isEmpty()) {
+            showEmptyState(R.string.drafts_empty, R.string.drafts_hint);
+            return;
+        }
+        for (BookingDraft draft : saved) {
+            RoomSelection slot = draft.selection;
+            View card = getLayoutInflater().inflate(R.layout.item_booking, bookingList, false);
+            ((TextView) card.findViewById(R.id.bookingCardTitle)).setText(draft.title);
+            ((TextView) card.findViewById(R.id.bookingCardRoom)).setText(slot.room.name);
+            ((TextView) card.findViewById(R.id.bookingCardPeriod)).setText(getString(
+                    R.string.booking_card_metadata, RoomSelection.formatDate(slot.dateMillis),
+                    slot.formatTimeRange(this)));
+            ((TextView) card.findViewById(R.id.bookingCardAttendees)).setText(getResources()
+                    .getQuantityString(R.plurals.attendee_count, slot.attendees, slot.attendees));
+            ((TextView) card.findViewById(R.id.bookingCardStatus)).setText(R.string.draft_badge);
+            card.findViewById(R.id.bookingDemoLabel).setVisibility(View.GONE);
+            TextView detail = card.findViewById(R.id.bookingCardReason);
+            detail.setText(R.string.draft_private);
+            detail.setVisibility(View.VISIBLE);
+
+            MaterialButton edit = card.findViewById(R.id.btnBookingAction);
+            edit.setText(R.string.draft_open);
+            edit.setContentDescription(getString(R.string.draft_open_description, draft.title));
+            edit.setOnClickListener(view -> draftLauncher.launch(slot.open(this, BookingRequestActivity.class)
+                    .putExtra(BookingRequestActivity.EXTRA_DRAFT_ID, draft.id)));
+            MaterialButton delete = card.findViewById(R.id.btnDeleteDraft);
+            delete.setVisibility(View.VISIBLE);
+            delete.setContentDescription(getString(R.string.draft_delete_description, draft.title));
+            delete.setOnClickListener(view -> new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.draft_delete_title)
+                    .setMessage(getString(R.string.draft_delete_prompt, draft.title))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.delete_draft, (dialog, which) -> deleteDraft(draft.id))
+                    .show());
+            bookingList.addView(card);
+        }
+        emptyCard.setVisibility(View.GONE);
+        bookingList.setVisibility(View.VISIBLE);
+    }
+
+    private void deleteDraft(String id) {
+        if (deletingDraft || !session.isSignedIn()) {
+            return;
+        }
+        deletingDraft = true;
+        bookingExecutor.execute(() -> {
+            int message;
+            try {
+                message = drafts.delete(id) ? R.string.draft_deleted : R.string.draft_missing;
+            } catch (SQLiteException | SecurityException error) {
+                Log.w(TAG, "Could not delete draft", error);
+                message = R.string.draft_delete_error;
+            }
+            int notice = message;
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed() && session.isSignedIn()) {
+                    deletingDraft = false;
+                    renderBookings();
+                    showNotice(notice);
+                }
+            });
         });
     }
 

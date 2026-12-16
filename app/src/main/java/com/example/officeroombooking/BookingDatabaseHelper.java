@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class BookingDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "office_accounts_" + BuildConfig.STUDENT_ID + ".db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     public BookingDatabaseHelper(Context context) {
         super(context.getApplicationContext(),
@@ -50,11 +50,31 @@ public class BookingDatabaseHelper extends SQLiteOpenHelper {
                 "CREATE INDEX idx_bookings_room_period " +
                         "ON bookings(room_name, start_at, end_at)"
         );
+        createDrafts(db);
+    }
+
+    private static void createDrafts(SQLiteDatabase db) {
+        // Unsubmitted work is private and never participates in reservation queries.
+        db.execSQL("CREATE TABLE booking_drafts (" +
+                "id TEXT PRIMARY KEY NOT NULL, " +
+                "owner_id TEXT NOT NULL CHECK(length(trim(owner_id)) > 0), " +
+                "room_name TEXT NOT NULL CHECK(length(trim(room_name)) > 0), " +
+                "title TEXT NOT NULL CHECK(length(trim(title)) > 0), " +
+                "date_millis INTEGER NOT NULL CHECK(date_millis > 0), " +
+                "start_minutes INTEGER NOT NULL CHECK(start_minutes BETWEEN 0 AND 1439), " +
+                "end_minutes INTEGER NOT NULL CHECK(end_minutes BETWEEN start_minutes + 1 AND 1439), " +
+                "attendees INTEGER NOT NULL CHECK(attendees > 0), " +
+                "updated_at INTEGER NOT NULL)");
+        db.execSQL("CREATE INDEX idx_draft_owner ON booking_drafts(owner_id, updated_at DESC, id)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db,
                           int oldVersion, int newVersion) {
+        if (oldVersion == 1 && newVersion == 2) {
+            createDrafts(db);
+            return;
+        }
         throw new SQLiteException(
                 "No database migration defined from version "
                         + oldVersion + " to " + newVersion);

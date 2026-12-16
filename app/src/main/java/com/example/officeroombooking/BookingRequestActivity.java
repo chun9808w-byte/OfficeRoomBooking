@@ -36,6 +36,12 @@ public class BookingRequestActivity extends AppCompatActivity {
     static final int RESULT_SHOW_BOOKINGS = RESULT_FIRST_USER;
     private static final String TAG = "BookingRequest";
 
+    static final String EXTRA_DRAFT_ID = "draftId";
+    private SQLiteDraftStore drafts;
+    private EmployeeSession session;
+    private Button draftButton;
+    private TextView draftNotice;
+    private boolean editingDraft;
     private RoomSelection selection;
     private SQLiteBookingStore store;
     private String ownerId;
@@ -59,7 +65,8 @@ public class BookingRequestActivity extends AppCompatActivity {
             finish();
             return;
         }
-        if (!new EmployeeSession(this).isSignedIn()) {
+        session = new EmployeeSession(this);
+        if (!session.isSignedIn()) {
             EmployeeNavigation.openSignIn(this);
             return;
         }
@@ -74,10 +81,12 @@ public class BookingRequestActivity extends AppCompatActivity {
         });
 
         BookingApplication app = (BookingApplication) getApplication();
-        ownerId = app.account.ownerId;
+        ownerId = session.ownerId();
+        drafts = new SQLiteDraftStore(app.getDatabaseHelper(), session);
         store = new SQLiteBookingStore(app.getDatabaseHelper(), RoomSelection.officeTimeZone());
         bookingExecutor = app.getBookingExecutor();
-        requestId = savedInstanceState == null ? null : savedInstanceState.getString("requestId");
+        requestId = savedInstanceState == null ? getIntent().getStringExtra(EXTRA_DRAFT_ID)
+                : savedInstanceState.getString("requestId");
         if (requestId == null) {
             requestId = UUID.randomUUID().toString();
         }
@@ -116,7 +125,10 @@ public class BookingRequestActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(view -> closeRequest());
         findViewById(R.id.btnCancelBookingRequest).setOnClickListener(view -> closeRequest());
         submitButton = findViewById(R.id.btnSubmitBookingRequest);
-        submitButton.setOnClickListener(view -> submitRequest());
+        draftButton = findViewById(R.id.btnSaveDraft);
+        draftNotice = findViewById(R.id.draftNotice);
+        draftButton.setOnClickListener(view -> saveForm(true));
+        submitButton.setOnClickListener(view -> saveForm(false));
         findViewById(R.id.btnViewMyBookings).setOnClickListener(view -> {
             setResult(RESULT_SHOW_BOOKINGS);
             finish();
@@ -128,30 +140,53 @@ public class BookingRequestActivity extends AppCompatActivity {
                 closeRequest();
             }
         });
-        if (savedInstanceState != null) {
-            restoreSubmission();
+        if (savedInstanceState != null || getIntent().hasExtra(EXTRA_DRAFT_ID)) {
+            restoreForm(savedInstanceState == null);
         }
     }
 
-    private void restoreSubmission() {
+    private void restoreForm(boolean openingDraft) {
         setStorageBusy(true);
         bookingExecutor.execute(() -> {
             try {
                 Booking saved = store.findForOwner(requestId, ownerId);
+                BookingDraft draft = saved == null ? drafts.find(requestId) : null;
                 finishStorageWork(() -> {
                     if (saved != null) {
                         showConfirmation(saved, false);
+                    } else if (draft != null) {
+                        // Rotation restores any newer, unsaved text from the view state.
+                        if (openingDraft) {
+                            titleInput.setText(draft.title);
+                            attendeesInput.setText(String.valueOf(draft.selection.attendees));
+                        }
+                        markAsDraft(R.string.draft_private);
+                    } else if (getIntent().hasExtra(EXTRA_DRAFT_ID)) {
+                        closeWithError(R.string.draft_missing);
                     }
                 });
-            } catch (SQLiteException error) {
+            } catch (SQLiteException | SecurityException | IllegalArgumentException error) {
                 Log.w(TAG, "Could not restore the last request", error);
-                finishStorageWork(this::showSaveError);
+                finishStorageWork(() -> closeWithError(R.string.bookings_load_error));
             }
         });
     }
 
-    private void submitRequest() {
-        if (submitted != null || storageBusy) {
+    private void closeWithError(int message) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
+        finish();
+    }
+
+    private void markAsDraft(int message) {
+        editingDraft = true;
+        draftButton.setText(R.string.update_draft);
+        ((Button) findViewById(R.id.btnCancelBookingRequest)).setText(R.string.close_draft);
+        draftNotice.setText(message);
+        draftNotice.setVisibility(View.VISIBLE);
+    }
+
+    private void saveForm(boolean saveDraft) {
+        if (submitted != null || storageBusy || !session.isSignedIn()) {
             return;
         }
 
@@ -166,12 +201,24 @@ public class BookingRequestActivity extends AppCompatActivity {
             return;
         }
 
+        if (saveDraft) {
+            RoomSelection slot = new RoomSelection(selection.room, selection.dateMillis,
+                    selection.startMinutes, selection.endMinutes, attendees);
+            saveDraft(new BookingDraft(requestId, title, slot));
+            return;
+        }
+
+        boolean fromDraft = editingDraft;
         Booking request = new Booking(requestId, selection.room.name, title, selection.dateMillis,
                 selection.startMinutes, selection.endMinutes, attendees);
         setStorageBusy(true);
         bookingExecutor.execute(() -> {
             try {
-                Booking saved = store.submitPending(request, ownerId);
+                if (!session.isSignedIn()) {
+                    finishStorageWork(this::finish);
+                    return;
+                }
+                Booking saved = store.submitPending(request, ownerId, fromDraft);
                 finishStorageWork(() -> showConfirmation(saved, true));
             } catch (SQLiteBookingStore.ConflictException conflict) {
                 finishStorageWork(() -> showConflict(conflict.roomUnavailable));
@@ -188,8 +235,32 @@ public class BookingRequestActivity extends AppCompatActivity {
         });
     }
 
+    private void saveDraft(BookingDraft draft) {
+        boolean updating = editingDraft;
+        setStorageBusy(true);
+        bookingExecutor.execute(() -> {
+            try {
+                drafts.save(draft, updating);
+                finishStorageWork(() -> {
+                    new WindowInsetsControllerCompat(getWindow(), scroll).hide(WindowInsetsCompat.Type.ime());
+                    markAsDraft(updating ? R.string.draft_updated : R.string.draft_saved);
+                    scroll.post(() -> scroll.smoothScrollTo(0, scroll.getChildAt(0).getHeight()));
+                });
+            } catch (SQLiteException | SecurityException error) {
+                Log.w(TAG, "Could not save draft", error);
+                finishStorageWork(() -> {
+                    draftNotice.setText(R.string.draft_save_error);
+                    draftNotice.setVisibility(View.VISIBLE);
+                });
+            }
+        });
+    }
+
     private void setStorageBusy(boolean busy) {
         storageBusy = busy;
+        draftButton.setEnabled(!busy);
+        titleInput.setEnabled(!busy);
+        attendeesInput.setEnabled(!busy);
         submitButton.setEnabled(!busy);
         submitButton.setText(busy ? R.string.booking_working : R.string.submit_booking_request);
     }
