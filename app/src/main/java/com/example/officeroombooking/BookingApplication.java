@@ -34,6 +34,18 @@ public class BookingApplication extends Application {
         });
     }
 
+    AccountDirectory directoryForLogin(String username) {
+        return api;
+    }
+
+    AccountDirectory currentDirectory() {
+        return api;
+    }
+
+    boolean inOfflineDemo() {
+        return currentDirectory() != api;
+    }
+
     public BookingDatabaseHelper getDatabaseHelper() {
         return databaseHelper;
     }

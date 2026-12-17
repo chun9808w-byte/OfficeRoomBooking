@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 
 /** Synchronous REST calls for the API executor. Never log request or response bodies. */
-final class CourseworkApi {
+final class CourseworkApi implements AccountDirectory {
     private static final String ROOT = "http://10.240.72.28/comp2000/coursework/";
     private static final String STUDENT = BuildConfig.STUDENT_ID;
 
@@ -33,11 +33,11 @@ final class CourseworkApi {
         }
     }
 
-    Account authenticate(String username, String password) throws Failure {
+    @Override public Account authenticate(String username, String password) throws Failure {
         return read(username, password);
     }
 
-    Account employeeForBooking(String username) throws Failure {
+    @Override public Account employeeForBooking(String username) throws Failure {
         Account account = read(username, null);
         if (!"employee".equals(account.role)) throw new Failure(R.string.api_employee_missing);
         return account;

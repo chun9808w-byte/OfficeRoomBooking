@@ -278,9 +278,10 @@ public class ManagerDirectBookingActivity extends AppCompatActivity {
                 return;
             }
             setSaving(true);
-            feedback.setText(R.string.api_busy);
+            AccountDirectory directory = app.currentDirectory();
+            feedback.setText(R.string.account_working);
             feedback.setVisibility(View.VISIBLE);
-            lookup.start(app, R.id.managerDirectEmployee, () -> app.api.employeeForBooking(name));
+            lookup.start(app, R.id.managerDirectEmployee, () -> directory.employeeForBooking(name));
         } else {
             saveFor(app.account);
         }

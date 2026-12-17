@@ -62,7 +62,7 @@ public class EmployeeSignInActivity extends AccountScreen {
         }
         password.setText("");
         WindowCompat.getInsetsController(getWindow(), username).hide(WindowInsetsCompat.Type.ime());
-        CourseworkApi service = app.api;
+        AccountDirectory service = app.directoryForLogin(name);
         runTask(R.id.btnEmployeeSignIn, () -> service.authenticate(name, secret));
     }
 
@@ -72,7 +72,7 @@ public class EmployeeSignInActivity extends AccountScreen {
         findViewById(R.id.btnEmployeeSignIn).setEnabled(!busy);
         findViewById(R.id.createEmployee).setEnabled(!busy);
         findViewById(R.id.checkConnection).setEnabled(!busy);
-        if (busy) feedback(R.string.api_busy, false);
+        if (busy) feedback(R.string.account_working, false);
     }
 
     @Override void success(ApiTask.Result result) {

@@ -30,7 +30,7 @@ public class AccountEditorActivity extends AccountScreen {
         setup(R.layout.activity_account_editor, R.id.accountPage);
         boolean edit = getIntent().getBooleanExtra(EDIT, false);
         current = app.account;
-        if (edit ? !new EmployeeSession(this).isSignedIn() : current != null) {
+        if (app.inOfflineDemo() || (edit ? !new EmployeeSession(this).isSignedIn() : current != null)) {
             EmployeeNavigation.openSignIn(this);
             return;
         }
@@ -79,6 +79,7 @@ public class AccountEditorActivity extends AccountScreen {
         String phone = contact.getText().toString().trim();
         String secret = password.getText().toString();
         if (!Account.validUsername(name)) invalid(username, R.string.api_username_invalid);
+        else if (app.directoryForLogin(name) != app.api) invalid(username, R.string.demo_reserved);
         else if (given.isEmpty()) invalid(first, R.string.api_required);
         else if (family.isEmpty()) invalid(last, R.string.api_required);
         else if (!Patterns.EMAIL_ADDRESS.matcher(address).matches()) invalid(email, R.string.api_email_error);

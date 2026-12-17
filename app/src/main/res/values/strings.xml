@@ -46,7 +46,7 @@
     <string name="back_to_room_details">Back to room details</string>
     <string name="meeting_title_label">Meeting title</string>
     <string name="booking_attendees_label">Attendees</string>
-    <string name="booking_capacity_limit">This room fits up to %1$d people.</string>
+    <string name="booking_capacity_limit">Maximum capacity is %1$d.</string>
     <string name="booking_capacity_warning">This room seats %1$d. Consider a smaller room to keep larger spaces free.</string>
     <string name="submit_booking_request">Submit request</string>
     <string name="booking_working">Please wait…</string>
@@ -79,7 +79,6 @@
     <string name="withdraw_request_message">Withdrawing “%1$s” moves it from Active to History.</string>
     <string name="keep_request">Keep request</string>
     <string name="withdraw_request_success">Request withdrawn</string>
-    <string name="view_booking_history">View history</string>
     <string name="bookings_load_error">Couldn’t load your bookings</string>
     <string name="bookings_load_error_info">Return to rooms and try opening My Bookings again.</string>
     <string name="withdraw_request_error">Couldn’t withdraw the request. Try again.</string>

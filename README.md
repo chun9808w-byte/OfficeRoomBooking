@@ -2,7 +2,18 @@
 
 A Java Android app for five meeting rooms and two seminar rooms. Employees can search, request bookings and track their status. Managers can review requests, check availability and make or cancel reservations. Accounts use the university coursework API. SQLite bookings are shared by accounts on the same installation and remain separate from the original demo data. The employee and manager designs are available in the [Figma prototype](https://www.figma.com/design/EfM39LlQenAleHSIO0QBLC/Untitled?node-id=0-1).
 
-## Run in Android Studio
+## Offline demo (debug only)
+
+The default Android Studio debug build works without a VPN or a coursework ID for these two public, fictional accounts.
+
+| Role | Username | Demo password |
+| --- | --- | --- |
+| Employee | demo_employee | Rooms101 |
+| Manager | demo_manager | Rooms202 |
+
+Both roles share a separate local SQLite database on the same installation. Sign out to switch between them. The Manager can book for demo_employee. Demo profiles are fixed. The account editor and API connection check on the sign-in page use the university service only. A connection failure never opens a demo session. The release build excludes the demo accounts.
+
+## Live accounts in Android Studio
 
 1. Open the project folder containing `settings.gradle.kts`. Let Gradle sync and install Android SDK Platform 37 if prompted.
 2. Add `coursework.studentId=YOUR_STUDENT_ID` to the ignored root `local.properties` file, replacing the placeholder with your own provisioned coursework ID. Sync Gradle again. The identifier is included in the built APK.

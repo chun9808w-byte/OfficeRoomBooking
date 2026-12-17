@@ -45,4 +45,8 @@
     <string name="api_profile_source">Signed in via the university API</string>
     <string name="api_recipient">Employee username</string>
     <string name="api_manager">Manager · %1$s</string>
+    <string name="account_working">Checking account…</string>
+    <string name="demo_reserved">This username is reserved for the offline demo.</string>
+    <string name="demo_profile_source">Offline demo · Bookings stay on this device.</string>
+    <string name="demo_manager_label">Offline demo · %1$s</string>
 </resources>

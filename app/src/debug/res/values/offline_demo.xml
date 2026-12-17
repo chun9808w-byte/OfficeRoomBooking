@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_recipient">Use demo_employee for a booking on behalf of an employee in this offline demo.</string>
+</resources>

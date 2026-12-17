@@ -84,7 +84,8 @@ public class ManagerReviewActivity extends AppCompatActivity {
         feedback = findViewById(R.id.managerReviewFeedback);
         emptyCard = findViewById(R.id.managerEmptyCard);
         ((TextView) findViewById(R.id.managerAccount)).setText(
-                getString(R.string.api_manager, app.account.username));
+                getString(app.inOfflineDemo() ? R.string.demo_manager_label : R.string.api_manager,
+                        app.account.username));
         showRooms();
         navigation = ManagerNavigation.bind(this, R.id.navManagerReview);
         signOut = findViewById(R.id.btnManagerSignOut);

@@ -5,7 +5,6 @@
     android:id="@+id/employeeSignInPage"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/page_background"
     android:fillViewport="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout

@@ -2,6 +2,7 @@ package com.example.officeroombooking;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -21,8 +22,13 @@ public class EmployeeProfileActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_employee_profile);
         EmployeeNavigation.bind(this, R.id.employeeProfilePage, R.id.navProfile);
-        findViewById(R.id.editProfile).setOnClickListener(v -> startActivity(
-                new Intent(this, AccountEditorActivity.class).putExtra(AccountEditorActivity.EDIT, true)));
+        if (((BookingApplication) getApplication()).inOfflineDemo()) {
+            findViewById(R.id.editProfile).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.profileSource)).setText(R.string.demo_profile_source);
+        } else {
+            findViewById(R.id.editProfile).setOnClickListener(v -> startActivity(
+                    new Intent(this, AccountEditorActivity.class).putExtra(AccountEditorActivity.EDIT, true)));
+        }
         findViewById(R.id.btnEmployeeSignOut).setOnClickListener(view -> {
             session.signOut();
             EmployeeNavigation.openSignIn(this);

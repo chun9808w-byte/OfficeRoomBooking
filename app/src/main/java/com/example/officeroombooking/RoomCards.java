@@ -16,6 +16,7 @@ final class RoomCards {
                        Room room, Runnable openDetails) {
         Context context = inflater.getContext();
         View card = inflater.inflate(layout, parent, false);
+        card.setClipToOutline(true);
         String capacity = context.getResources().getQuantityString(
                 R.plurals.attendee_count, room.capacity, room.capacity);
         ((ImageView) card.findViewById(R.id.imgRoom)).setImageResource(room.photo);

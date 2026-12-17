@@ -11,8 +11,11 @@ public class BookingDatabaseHelper extends SQLiteOpenHelper {
     private static final int DATABASE_VERSION = 2;
 
     public BookingDatabaseHelper(Context context) {
-        super(context.getApplicationContext(),
-                DATABASE_NAME, null, DATABASE_VERSION);
+        this(context, DATABASE_NAME);
+    }
+
+    BookingDatabaseHelper(Context context, String databaseName) {
+        super(context.getApplicationContext(), databaseName, null, DATABASE_VERSION);
     }
 
     @Override

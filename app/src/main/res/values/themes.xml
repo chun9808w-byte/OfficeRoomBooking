@@ -5,7 +5,9 @@
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
-    <style name="Theme.OfficeRoomBooking" parent="Base.Theme.OfficeRoomBooking" />
+    <style name="Theme.OfficeRoomBooking" parent="Base.Theme.OfficeRoomBooking">
+        <item name="android:windowBackground">@color/page_background</item>
+    </style>
 
     <style name="Theme.OfficeRoomBooking.Manager" parent="Theme.OfficeRoomBooking">
         <item name="colorPrimary">@color/primary_blue</item>

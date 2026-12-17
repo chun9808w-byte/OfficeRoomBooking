@@ -4,7 +4,7 @@
     <string name="manager_room_status_all">All rooms</string>
     <string name="manager_room_status_booked">Booked</string>
     <string name="manager_room_status_vacant">Vacant</string>
-    <string name="manager_room_status_summary">%1$d vacant · %2$d booked</string>
+    <string name="manager_room_status_summary">Vacant %1$d · Booked %2$d</string>
     <string name="manager_room_status_choose">%1$s · Tap a vacant room to book</string>
     <string name="manager_room_status_past">%1$s · Pick a future time to book</string>
     <string name="manager_room_status_loading">Checking room status…</string>
